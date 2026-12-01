@@ -56,22 +56,26 @@ public class GanttParProcesseurController {
         anchorPane.widthProperty().addListener((obs, oldVal, newVal) -> { canvas.setWidth(newVal.doubleValue()); });
         anchorPane.heightProperty().addListener((obs, oldVal, newVal) -> { canvas.setHeight(newVal.doubleValue()); });
 
-        sliderHauteurCase.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
-        sliderMargeX.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
-        sliderMargeY.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
-        sliderLongueurUniteDeTemps.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
+        sliderHauteurCase.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+        sliderMargeX.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+        sliderMargeY.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+        sliderLongueurUniteDeTemps.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+    }
+
+    private void redessiner() {
+        if (allocations != null) {
+            dessinerGantt(allocations);
+        }
     }
 
     @FXML
     private void simulerFIFO() {
         executerPython("FIFO");
-        dessinerGantt(allocations);
     }
 
     @FXML
     private void simulerRR() {
         executerPython("RR");
-        dessinerGantt(allocations);
     }
 
     @FXML
@@ -105,9 +109,9 @@ public class GanttParProcesseurController {
             if (exitCode == 0) {
                 String fichierCSV;
                 if (algo.equals("FIFO")) {
-                    fichierCSV = "Outputs/test1/resultats_FIFO_allocations.csv";
+                    fichierCSV = "Outputs/test1/resultats_fifo_allocations.csv";
                 } else {
-                    fichierCSV = "Outputs/test1/resultats_RoundRobin_allocations.csv";
+                    fichierCSV = "Outputs/test1/resultats_roundrobin_allocations.csv";
                 }
 
                 File csv = new File(dossierPython.getParentFile(), fichierCSV);
@@ -115,6 +119,7 @@ public class GanttParProcesseurController {
 
                 Platform.runLater(() -> {
                     allocations = alloc;
+                    dessinerGantt(alloc);
                 });
 
                 } else {

@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.ResourceBundle;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -22,16 +21,10 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
-import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 public class ConfigurationController implements Initializable {
-
-    // --- À ADAPTER : chemins des pages à afficher dans le mainContentPane ---
-    private static final String FXML_GANTT_PROCESSUS = "/fr/visudo/ui/view/GanttParProcessus.fxml";
-    private static final String FXML_STATS = "/fr/visudo/ui/view/StatsEtGraphiques.fxml";
-    private static final String FXML_GANTT_PROCESSEUR = "/fr/visudo/ui/view/GanttParProcesseur.fxml";
 
     private static final Path FICHIER_CONFIG = Path.of("config.txt");
 
@@ -283,39 +276,15 @@ public class ConfigurationController implements Initializable {
     // ------------------------------------------------------------------
 
     @FXML
-    private void doAllerGanttProcessus(ActionEvent event) {
-        naviguerVers(event, FXML_GANTT_PROCESSUS);
-    }
-
-    @FXML
     private void doAllerStats(ActionEvent event) {
-        naviguerVers(event, FXML_STATS);
+        Navigation.ouvrirFenetre((Node) event.getSource(), Navigation.STATS,
+                "Statistiques et graphiques");
     }
 
     @FXML
     private void doAllerGanttProcesseur(ActionEvent event) {
-        naviguerVers(event, FXML_GANTT_PROCESSEUR);
-    }
-
-    /** Charge le FXML demandé dans le StackPane "mainContentPane" de AppMainFrame. */
-    private void naviguerVers(ActionEvent event, String cheminFxml) {
-        Node source = (Node) event.getSource();
-        Node zone = source.getScene().lookup("#mainContentPane");
-        if (!(zone instanceof StackPane contenu)) {
-            afficherErreur("Zone d'affichage 'mainContentPane' introuvable.");
-            return;
-        }
-        URL url = getClass().getResource(cheminFxml);
-        if (url == null) {
-            afficherErreur("Fichier FXML introuvable : " + cheminFxml);
-            return;
-        }
-        try {
-            Node page = FXMLLoader.load(url);
-            contenu.getChildren().setAll(page);
-        } catch (IOException e) {
-            afficherErreur("Chargement de la page impossible : " + e.getMessage());
-        }
+        Navigation.ouvrirFenetre((Node) event.getSource(), Navigation.GANTT_PROCESSEUR,
+                "Gantt par processeur");
     }
 
     // ------------------------------------------------------------------

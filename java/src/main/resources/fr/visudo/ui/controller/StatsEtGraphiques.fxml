@@ -14,7 +14,7 @@
 <BorderPane prefHeight="650.0" prefWidth="1050.0"
             xmlns="http://javafx.com/javafx/26"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="controller.StatsEtGraphiquesController">
+            fx:controller="fr.visudo.ui.controller.StatsEtGraphiquesController">
 
     <center>
         <SplitPane dividerPositions="0.45">

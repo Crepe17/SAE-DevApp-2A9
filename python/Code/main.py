@@ -54,14 +54,8 @@ def main():
         writer.ecrire_allocations(
             chemin_sortie(config, f"fichier_allocations_{suffixe}", f"resultats_{suffixe}_allocations.csv"), resultat)
 
-        print(f"\n===== {nom} =====")
-        affichage.afficher_gantt(resultat)
-        affichage.afficher_resultats(resultat)
-        affichage.afficher_metriques(m)
-
     writer.ecrire_metriques(
         chemin_sortie(config, "fichier_metriques", "metriques.csv"), toutes_metriques)
-
 
 if __name__ == "__main__":
     try:

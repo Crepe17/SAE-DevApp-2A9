@@ -165,7 +165,6 @@
             <Label style="-fx-font-size: 14; -fx-font-weight: bold;" text="Voir les résultats" />
             <HBox spacing="8.0">
                <children>
-                  <Button maxWidth="Infinity" onAction="#doAllerGanttProcessus" text="Gantt par processus" HBox.hgrow="ALWAYS" />
                   <Button maxWidth="Infinity" onAction="#doAllerStats" text="Statistiques et graphiques" HBox.hgrow="ALWAYS" />
                   <Button maxWidth="Infinity" onAction="#doAllerGanttProcesseur" text="Gantt par processeur" HBox.hgrow="ALWAYS" />
                </children>
