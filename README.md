@@ -86,3 +86,6 @@ Le projet est découpé en sprints de 2 semaines gérés via l'onglet Projects (
 3. Importer la base de données :
    Exécuter les scripts situés dans le dossier `sql/` dans l'instance MySQL.
    
+## Evaluation des Sprints SAE - cf. LP
+
+![](https://docs.google.com/spreadsheets/d/e/2PACX-1vTc3HJJ9iSI4aa2I9a567wX1AUEmgGrQsPl7tHGSAJ_Z-lzWXwYhlhcVIhh5vCJxoxHXYKjSLetP6NS/pubchart?oid=1968100180&format=image)
