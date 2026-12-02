@@ -8,6 +8,7 @@
 .vscode/
 target/
 venv/
+mariadb/
 __*
 metriques.csv
 resultats_fifo_allocations.csv 
