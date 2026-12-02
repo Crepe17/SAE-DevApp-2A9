@@ -1,0 +1,236 @@
+<?php
+declare(strict_types=1);
+
+const MOTS_VIDES = ['le', 'la', 'les', 'l', 'de', 'du', 'des', 'd', 'un', 'une', 'et', 'pour', 'en', 'au', 'aux'];
+const MOTS_MAX   = 6;
+
+final class Liaison
+{
+    public array $valeurs = [];
+
+    public function __construct(private string $prefixe)
+    {
+    }
+
+    public function lier(mixed $valeur): string
+    {
+        $nom = ':' . $this->prefixe . count($this->valeurs);
+        $this->valeurs[$nom] = $valeur;
+        return $nom;
+    }
+
+    public function liste(array $valeurs): string
+    {
+        return implode(',', array_map(fn($v) => $this->lier($v), $valeurs));
+    }
+}
+
+function mots_de_recherche(string $saisie): array
+{
+    $texte = mb_strtolower(trim($saisie), 'UTF-8');
+    $texte = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $texte) ?? '';
+    $mots  = array_values(array_unique(array_filter(explode(' ', $texte), fn($m) => $m !== '')));
+    $utiles = array_values(array_diff($mots, MOTS_VIDES));
+    return array_slice($utiles !== [] ? $utiles : $mots, 0, MOTS_MAX);
+}
+
+function criteres_depuis_get(array $get): array
+{
+    $ids = fn($v) => array_values(array_unique(array_filter(
+        array_map('intval', (array) $v), fn($i) => $i > 0)));
+    $textes = fn($v) => array_values(array_unique(array_filter(
+        array_map(fn($s) => mb_substr(trim((string) $s), 0, 50), (array) $v), fn($s) => $s !== '')));
+    $nombre = fn($v) => (isset($v) && is_numeric($v) && (float) $v >= 0) ? (float) $v : null;
+
+    $note = (int) ($get['note_min'] ?? 0);
+
+    return [
+        'q'             => mb_substr(trim((string) ($get['q'] ?? '')), 0, 100),
+        'categories'    => $ids($get['type'] ?? []),
+        'licences'      => $ids($get['licence'] ?? []),
+        'marques'       => $ids($get['marque'] ?? []),
+        'regroupements' => $ids($get['regroupement'] ?? []),
+        'tailles'       => $textes($get['taille'] ?? []),
+        'coloris'       => $textes($get['coloris'] ?? []),
+        'prix_min'      => $nombre($get['prix_min'] ?? null),
+        'prix_max'      => $nombre($get['prix_max'] ?? null),
+        'en_stock'      => isset($get['en_stock']),
+        'note_min'      => ($note >= 1 && $note <= 5) ? $note : null,
+        'tri'           => (string) ($get['tri'] ?? 'pertinence'),
+    ];
+}
+
+function construire_requete(array $c, string $mode): array
+{
+    $w = new Liaison('w');
+    $s = new Liaison('s');
+
+    $where = ['p.actif = 1'];
+    $score = '0';
+    $cte   = '';
+    $prix  = 'COALESCE(p.prix_solde, p.prix_ttc)';
+
+    $mots = mots_de_recherche((string) ($c['q'] ?? ''));
+    if ($mots !== []) {
+        $blocs  = [];
+        $points = [];
+        foreach ($mots as $mot) {
+            $contient = '%' . $mot . '%';
+            $debut    = $mot . '%';
+
+            $champs = [];
+            foreach (['p.nom', 'p.description_courte', 'p.reference', 'm.nom', 'cat.nom'] as $champ) {
+                $champs[] = $champ . ' LIKE ' . $w->lier($contient);
+            }
+            $champs[] = 'EXISTS (SELECT 1 FROM produit_licence pl JOIN licence l ON l.id_licence = pl.id_licence'
+                      . ' WHERE pl.id_produit = p.id_produit AND l.nom LIKE ' . $w->lier($contient) . ')';
+            $blocs[] = '(' . implode(' OR ', $champs) . ')';
+
+            $points[] = '(CASE WHEN p.nom LIKE ' . $s->lier($contient) . ' THEN 5 ELSE 0 END)';
+            $points[] = '(CASE WHEN p.nom LIKE ' . $s->lier($debut) . ' THEN 2 ELSE 0 END)';
+            $points[] = '(CASE WHEN m.nom LIKE ' . $s->lier($contient) . ' THEN 3 ELSE 0 END)';
+            $points[] = '(CASE WHEN EXISTS (SELECT 1 FROM produit_licence pl2 JOIN licence l2 ON l2.id_licence = pl2.id_licence'
+                      . ' WHERE pl2.id_produit = p.id_produit AND l2.nom LIKE ' . $s->lier($contient) . ') THEN 3 ELSE 0 END)';
+            $points[] = '(CASE WHEN cat.nom LIKE ' . $s->lier($contient) . ' THEN 2 ELSE 0 END)';
+            $points[] = '(CASE WHEN p.description_courte LIKE ' . $s->lier($contient) . ' THEN 1 ELSE 0 END)';
+        }
+        if (count($mots) > 1) {
+            $points[] = '(CASE WHEN p.nom LIKE ' . $s->lier('%' . implode(' ', $mots) . '%') . ' THEN 6 ELSE 0 END)';
+        }
+        $where[] = '(' . implode($mode === 'OU' ? ' OR ' : ' AND ', $blocs) . ')';
+        $score   = implode(' + ', $points);
+    }
+
+    if (!empty($c['categories'])) {   
+        $cte = 'WITH RECURSIVE arbre (id_categorie) AS ('
+             . 'SELECT id_categorie FROM categorie WHERE id_categorie IN (' . $w->liste($c['categories']) . ') '
+             . 'UNION ALL '
+             . 'SELECT f.id_categorie FROM categorie f JOIN arbre a ON f.id_categorie_parent = a.id_categorie) ';
+        $where[] = 'p.id_categorie IN (SELECT id_categorie FROM arbre)';
+    }
+    if (!empty($c['licences'])) {
+        $where[] = 'EXISTS (SELECT 1 FROM produit_licence fl WHERE fl.id_produit = p.id_produit'
+                 . ' AND fl.id_licence IN (' . $w->liste($c['licences']) . '))';
+    }
+    if (!empty($c['marques'])) {
+        $where[] = 'p.id_marque IN (' . $w->liste($c['marques']) . ')';
+    }
+    if (!empty($c['regroupements'])) {
+        $where[] = 'EXISTS (SELECT 1 FROM produit_regroupement fr WHERE fr.id_produit = p.id_produit'
+                 . ' AND fr.id_regroupement IN (' . $w->liste($c['regroupements']) . '))';
+    }
+    if (($c['prix_min'] ?? null) !== null) {
+        $where[] = $prix . ' >= ' . $w->lier($c['prix_min']);
+    }
+    if (($c['prix_max'] ?? null) !== null) {
+        $where[] = $prix . ' <= ' . $w->lier($c['prix_max']);
+    }
+
+    $variante = [];
+    if (!empty($c['tailles'])) {
+        $variante[] = 'v.taille IN (' . $w->liste($c['tailles']) . ')';
+    }
+    if (!empty($c['coloris'])) {
+        $variante[] = 'v.coloris IN (' . $w->liste($c['coloris']) . ')';
+    }
+    if (!empty($c['en_stock'])) {
+        $variante[] = 'v.quantite_actuelle > 0';
+    }
+    if ($variante !== []) {
+        $where[] = 'EXISTS (SELECT 1 FROM variante_produit v WHERE v.id_produit = p.id_produit AND '
+                 . implode(' AND ', $variante) . ')';
+    }
+    if (($c['note_min'] ?? null) !== null) {
+        $where[] = '(SELECT AVG(a.note) FROM avis a WHERE a.id_produit = p.id_produit) >= ' . $w->lier($c['note_min']);
+    }
+
+    $tris = [
+        'pertinence' => $mots !== [] ? 'score DESC, note_moyenne DESC, p.nom' : 'p.date_creation DESC, p.nom',
+        'prix-asc'   => 'prix_affiche ASC, p.nom',
+        'prix-desc'  => 'prix_affiche DESC, p.nom',
+        'nouveautes' => 'p.date_creation DESC, p.nom',
+        'notes'      => 'note_moyenne DESC, p.nom',
+    ];
+    $tris['selection'] = $tris['pertinence'];
+    $cle_tri = $c['tri'] ?? 'pertinence';
+    $tri = $tris[$cle_tri] ?? $tris['pertinence'];
+
+    return [
+        'cte'          => $cte,
+        'from'         => ' FROM produit p'
+                        . ' JOIN marque m ON m.id_marque = p.id_marque'
+                        . ' JOIN categorie cat ON cat.id_categorie = p.id_categorie'
+                        . ' WHERE ' . implode(' AND ', $where),
+        'prix'         => $prix,
+        'score'        => $score,
+        'tri'          => $tri,
+        'params_where' => $w->valeurs,
+        'params_score' => $s->valeurs,
+        'mots'         => $mots,
+    ];
+}
+
+function executer_recherche(PDO $pdo, array $criteres, string $mode, int $page, int $par_page): array
+{
+    $r = construire_requete($criteres, $mode);
+
+    $st = $pdo->prepare($r['cte'] . 'SELECT COUNT(*)' . $r['from']);
+    $st->execute($r['params_where']);
+    $total = (int) $st->fetchColumn();
+
+    $nb_pages = max(1, (int) ceil($total / $par_page));
+    $page     = min(max(1, $page), $nb_pages);
+
+    $sql = $r['cte']
+         . 'SELECT p.id_produit, p.reference, p.nom, p.prix_ttc, p.prix_solde,'
+         . ' ' . $r['prix'] . ' AS prix_affiche,'
+         . ' m.nom AS marque, cat.nom AS categorie,'
+         . ' (SELECT GROUP_CONCAT(l3.nom ORDER BY l3.nom SEPARATOR \', \')'
+         . '    FROM produit_licence pl3 JOIN licence l3 ON l3.id_licence = pl3.id_licence'
+         . '   WHERE pl3.id_produit = p.id_produit) AS licences,'
+         . ' (SELECT COALESCE(SUM(v2.quantite_actuelle), 0) FROM variante_produit v2'
+         . '   WHERE v2.id_produit = p.id_produit) AS stock_total,'
+         . ' (SELECT ROUND(AVG(a2.note), 1) FROM avis a2 WHERE a2.id_produit = p.id_produit) AS note_moyenne,'
+         . ' (SELECT i.url FROM image_produit i WHERE i.id_produit = p.id_produit ORDER BY i.ordre LIMIT 1) AS image,'
+         . ' (' . $r['score'] . ') AS score'
+         . $r['from']
+         . ' ORDER BY ' . $r['tri']
+         . ' LIMIT :limite OFFSET :decalage';
+
+    $st = $pdo->prepare($sql);
+    foreach (array_merge($r['params_where'], $r['params_score']) as $nom => $valeur) {
+        $st->bindValue($nom, $valeur, is_int($valeur) ? PDO::PARAM_INT : PDO::PARAM_STR);
+    }
+    $st->bindValue(':limite', $par_page, PDO::PARAM_INT);
+    $st->bindValue(':decalage', ($page - 1) * $par_page, PDO::PARAM_INT);
+    $st->execute();
+
+    return [
+        'produits' => $st->fetchAll(PDO::FETCH_ASSOC),
+        'total'    => $total,
+        'page'     => $page,
+        'nb_pages' => $nb_pages,
+        'mots'     => $r['mots'],
+        'elargie'  => false,
+    ];
+}
+
+/**
+ * Point d'entrée : recherche stricte (tous les mots), puis élargie
+ * (au moins un mot) si rien n'est trouvé.
+ *
+ * @return array{produits: array, total: int, page: int, nb_pages: int, mots: array, elargie: bool}
+ */
+function rechercher_produits(PDO $pdo, array $criteres, int $page = 1, int $par_page = 12): array
+{
+    $resultat = executer_recherche($pdo, $criteres, 'ET', $page, $par_page);
+
+    if ($resultat['total'] === 0 && count($resultat['mots']) > 1) {
+        $large = executer_recherche($pdo, $criteres, 'OU', $page, $par_page);
+        if ($large['total'] > 0) {
+            $large['elargie'] = true;
+            return $large;
+        }
+    }
+    return $resultat;
+}
