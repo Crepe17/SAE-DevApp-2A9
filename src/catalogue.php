@@ -4,13 +4,12 @@ declare(strict_types=1);
 $titre_page  = 'Catalogue – Imaginaire';
 $page_active = 'catalogue';
 
-// ---------- Données fixes (à remplacer par la base de données) ----------
 $total_produits = 345;
 $page_courante  = 1;
 $par_page       = 12;
 $nb_pages       = 13;
 
-$categories = [   // onglets du haut
+$categories = [ 
     'tout'        => 'Tout explorer',
     'vetements'   => 'Vêtements',
     'figurines'   => 'Figurines',
@@ -22,7 +21,7 @@ if (!isset($categories[$categorie_active])) {
     $categorie_active = 'tout';
 }
 
-$licences = [     // slug => [libellé, nombre de produits]
+$licences = [
     'super-mario'    => ['Super Mario', 31],
     'zelda'          => ['The Legend of Zelda', 28],
     'pokemon'        => ['Pokémon', 23],
@@ -55,10 +54,10 @@ $produits = [
     ['id' => 6,  'nom' => 'Peluche Salamèche – 25 cm',           'licence' => 'Pokémon',             'prix' => 24.90, 'image' => 'peluche-salameche.jpg', 'badge' => ''],
     ['id' => 7,  'nom' => 'Figurine Amiibo Samus',               'licence' => 'Metroid',             'prix' => 25.90, 'image' => 'amiibo-samus.jpg',    'badge' => ''],
     ['id' => 8,  'nom' => 'Masque de Majora',                    'licence' => 'The Legend of Zelda', 'prix' => 29.90, 'image' => 'masque-majora.jpg',   'badge' => ''],
-    ['id' => 9,  'nom' => 'Figurine Amiibo – Super Smash Bros. Mario', 'licence' => 'Super Mario',   'prix' => 14.90, 'image' => 'amiibo-mario.jpg',    'badge' => ''],
-    ['id' => 10, 'nom' => 'Figurine Amiibo – Link Cartoon',      'licence' => 'The Legend of Zelda', 'prix' => 14.90, 'image' => 'amiibo-link.jpg',     'badge' => ''],
-    ['id' => 11, 'nom' => 'Figurine Sonic – 10 cm',              'licence' => 'Sonic the Hedgehog',  'prix' => 9.80,  'image' => 'sonic.jpg',           'badge' => ''],
-    ['id' => 12, 'nom' => 'Mug LEGO – Céramique',                'licence' => 'LEGO',                'prix' => 19.90, 'image' => 'mug-lego.jpg',        'badge' => ''],
+    ['id' => 9,  'nom' => 'Figurine Amiibo – Super Smash Bros. Mario', 'licence' => 'Super Mario',   'prix' => 14.90, 'image' => 'amiibo-mario.avif',    'badge' => ''],
+    ['id' => 10, 'nom' => 'Figurine Amiibo – Link Cartoon',      'licence' => 'The Legend of Zelda', 'prix' => 14.90, 'image' => 'amiibo-link.avif',     'badge' => ''],
+    ['id' => 11, 'nom' => 'Figurine Sonic – 10 cm',              'licence' => 'Sonic the Hedgehog',  'prix' => 9.80,  'image' => 'sonic.webp',           'badge' => ''],
+    ['id' => 12, 'nom' => 'Mug LEGO – Céramique',                'licence' => 'LEGO',                'prix' => 19.90, 'image' => 'mug-lego.png',        'badge' => ''],
 ];
 
 $filtre_envoye     = isset($_GET['filtrer']);
@@ -226,7 +225,7 @@ include("includes/header.php")
               <span class="badge"><?= e($p['badge']) ?></span>
             <?php endif; ?>
             <button class="wish" type="button" aria-label="Ajouter <?= e($p['nom']) ?> à ma liste de souhaits">♡</button>
-            <img src="images/<?= e($p['image']) ?>" width="400" height="400" loading="lazy" alt="<?= e($p['nom']) ?>">
+            <img src="assets/<?= e($p['image']) ?>" width="400" height="400" loading="lazy" alt="<?= e($p['nom']) ?>">
             <p class="product-licence"><?= e($p['licence']) ?></p>
             <h3><a href="produit.php?id=<?= (int) $p['id'] ?>"><?= e($p['nom']) ?></a></h3>
             <p class="price"><?= prix($p['prix']) ?></p>
