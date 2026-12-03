@@ -1,4 +1,4 @@
-<?php require_once('./include/TraitConnexion.php'); ?>
+<?php require_once('./includes/TraitConnexion.php'); ?>
 
  <!-- Conteneur principal -->
  <div class="container-fluid flex-grow-1">

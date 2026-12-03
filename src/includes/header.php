@@ -31,7 +31,7 @@
         <input id="q" name="q" type="search" placeholder="Une licence, un produit…">
       </form>
       <div class="header-actions">
-        <a class="icon-btn" href="compte.html" aria-label="Mon compte">
+        <a class="icon-btn" href="connexion.php" aria-label="Mon compte">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
         </a>
         <a class="icon-btn cart" href="panier.html" aria-label="Panier, 2 articles">
