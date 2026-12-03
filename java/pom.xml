@@ -9,7 +9,7 @@
     <name>Visudo version 1</name>
 
     <properties>
-        <iut.ihm.mainClass>fr.visudo.Main</iut.ihm.mainClass>
+        <iut.ihm.mainClass>fr.visudo.LiveVisudo</iut.ihm.mainClass>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.6</javafx.version>

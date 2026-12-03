@@ -10,6 +10,7 @@
 target/
 venv/
 __*
+dependency-reduced-pom.xml
 metriques.csv
 resultats_fifo_allocations.csv 
 resultats_fifo_global.csv

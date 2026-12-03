@@ -17,7 +17,6 @@ def calculer(resultat: Resultat, ressources: Ressources) -> dict:
     ticks_actifs = sum(1 for ligne in resultat.gantt.values() for x in ligne if x is not None)
     capacite = ressources.nb_processeurs * resultat.duree_totale
 
-    # Hypothèse : energieParProc est consommée à chaque unité de temps où un CPU travaille
     return {
         "algorithme": resultat.algorithme,
         "duree_totale": resultat.duree_totale,
