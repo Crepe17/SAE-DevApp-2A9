@@ -9,6 +9,7 @@
 .vscode/
 target/
 venv/
+mariadb/
 __*
 dependency-reduced-pom.xml
 metriques.csv
