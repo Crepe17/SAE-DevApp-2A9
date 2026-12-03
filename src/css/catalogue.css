@@ -1,0 +1,378 @@
+/* ==========================================================
+   catalogue.css – styles propres à la page catalogue.
+========================================================== */
+
+.catalogue {
+    padding-block: 24px 80px;
+}
+
+/* ---------- Fil d'Ariane, titre ---------- */
+.breadcrumb {
+    display: flex;
+    gap: 8px;
+}
+
+.breadcrumb a:hover {
+    color: var(--text);
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.page-head h1 {
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Onglets de catégories ---------- */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 28px 32px;
+}
+
+.tab {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+}
+
+.tab:hover {
+    border-color: var(--accent);
+}
+
+.tab.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #12081f;
+    font-weight: 500;
+}
+
+/* ---------- Disposition filtres + résultats ---------- */
+.catalogue-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 40px;
+    align-items: start;
+}
+
+/* ---------- Filtres ---------- */
+.filters summary {
+    display: none;
+}
+
+.filters-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.filters-head h2 {
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.reset {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: underline;
+}
+
+.reset:hover {
+    color: var(--accent);
+}
+
+.filters fieldset {
+    margin: 0;
+    padding: 18px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+.filters legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin-bottom: 12px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.filters legend+* {
+    clear: both;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.check small {
+    color: var(--muted);
+}
+
+.check input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    margin: 0;
+}
+
+.see-more {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.see-more:hover {
+    color: var(--accent);
+}
+
+.price-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.price-range label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.price-range input {
+    width: 72px;
+    height: 34px;
+    padding: 0 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+}
+
+.price-range input:focus-visible {
+    border-color: var(--accent);
+    outline: 0;
+}
+
+.sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.size input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.size span {
+    display: grid;
+    place-items: center;
+    min-width: 38px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.size input:checked+span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #12081f;
+}
+
+.size input:focus-visible+span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.btn-apply {
+    width: 100%;
+    margin-top: 8px;
+    padding: 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.btn-apply:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.help-box {
+    margin-top: 24px;
+    padding: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.help-title {
+    margin-bottom: 4px;
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.help-box a {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+/* ---------- Barre d'outils (puces + tri) ---------- */
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    min-height: 40px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    padding: 5px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.72rem;
+}
+
+.chip:hover {
+    border-color: var(--accent);
+}
+
+.sort select {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+/* ---------- Grille produits (3 colonnes) ---------- */
+.products-3 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px 16px;
+}
+
+/* ---------- Pagination ---------- */
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 40px;
+}
+
+.pagination {
+    display: flex;
+    gap: 6px;
+}
+
+.pagination a,
+.pagination span {
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 6px;
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.pagination a:hover {
+    color: var(--text);
+    background: var(--surface);
+}
+
+.pagination a.is-current {
+    background: var(--accent);
+    color: #12081f;
+    font-weight: 700;
+}
+
+/* ---------- Tablette ---------- */
+@media (max-width: 960px) {
+    .catalogue-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .filters summary {
+        display: block;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .filters-head {
+        display: none;
+    }
+
+    .filters form {
+        margin-top: 12px;
+    }
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 600px) {
+    .products-3 {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px 12px;
+    }
+
+    .page-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sort select {
+        width: 100%;
+    }
+
+    .pagination-bar {
+        flex-direction: column;
+    }
+}

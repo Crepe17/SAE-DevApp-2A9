@@ -5,6 +5,7 @@
 *.jpg
 *.webp
 *.png
+*.avif
 .vscode/
 target/
 venv/
