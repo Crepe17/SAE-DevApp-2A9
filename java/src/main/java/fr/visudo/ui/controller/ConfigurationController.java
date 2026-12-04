@@ -55,13 +55,11 @@ public class ConfigurationController implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         spQuantum.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 1000, 2));
 
-        // Un algorithme décoché grise sa section
         paneFIFO.disableProperty().bind(cbFIFO.selectedProperty().not());
         paneRR.disableProperty().bind(cbRR.selectedProperty().not());
 
         appliquerValeursParDefaut();
 
-        // Le config.txt partagé avec Python est situé dans python/Inputs/.
         Path fichierConfig = ConfigurationPython.fichierConfig();
         if (Files.exists(fichierConfig)) {
             try {
@@ -71,10 +69,6 @@ public class ConfigurationController implements Initializable {
             }
         }
     }
-
-    // ------------------------------------------------------------------
-    // Valeurs par défaut / chargement / enregistrement
-    // ------------------------------------------------------------------
 
     private void appliquerValeursParDefaut() {
         tfDossierEntree.setText(ConfigurationPython.DOSSIER_ENTREE_DEFAUT);
@@ -113,8 +107,6 @@ public class ConfigurationController implements Initializable {
 
         String dossierEntree = p.get("dossier_entree");
         if (dossierEntree == null && chemin.getParent() != null) {
-            // Compatibilité avec les anciens config.txt placés dans un dossier
-            // d'entrée : ce dossier devient le dossier d'entrée courant.
             dossierEntree = ConfigurationPython.relativiser(chemin.getParent());
         }
         setSiPresent(tfDossierEntree, dossierEntree);
@@ -263,9 +255,6 @@ public class ConfigurationController implements Initializable {
         }
     }
 
-    /**
-     * Enregistre la configuration puis lance Python pour générer les sorties.
-     */
     @FXML
     private void doExecuterPython() {
         if (!enregistrer()) {
@@ -393,10 +382,6 @@ public class ConfigurationController implements Initializable {
     private void doAllerGanttProcessus(ActionEvent event) {
         Navigation.ouvrirFenetre((Node) event.getSource(), Navigation.GANTT_PROCESSUS, "Gantt par processus");
     }
-
-    // ------------------------------------------------------------------
-    // Utilitaires
-    // ------------------------------------------------------------------
 
     private Window fenetre() {
         return labelStatut.getScene().getWindow();
