@@ -389,6 +389,15 @@ public class ConfigurationController implements Initializable {
                 "Gantt par processeur");
     }
 
+    @FXML
+    private void doAllerGanttProcessus(ActionEvent event) {
+        Navigation.ouvrirFenetre((Node) event.getSource(), Navigation.GANTT_PROCESSUS, "Gantt par processus");
+    }
+
+    // ------------------------------------------------------------------
+    // Utilitaires
+    // ------------------------------------------------------------------
+
     private Window fenetre() {
         return labelStatut.getScene().getWindow();
     }
