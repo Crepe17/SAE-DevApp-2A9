@@ -9,6 +9,7 @@
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -37,13 +38,25 @@
                         <ColumnConstraints />
                      </columnConstraints>
                      <children>
-                        <Label text="Fichier processus" GridPane.rowIndex="0" />
-                        <TextField fx:id="tfProcessus" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                        <Button onAction="#doParcourirProcessus" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                        <Label text="Dossier d'entrée" GridPane.rowIndex="0" />
+                        <TextField fx:id="tfDossierEntree" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <Button onAction="#doParcourirEntree" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="0" />
 
-                        <Label text="Fichier ressources" GridPane.rowIndex="1" />
-                        <TextField fx:id="tfRessources" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                        <Button onAction="#doParcourirRessources" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                        <Label text="Dossier de sortie" GridPane.rowIndex="1" />
+                        <TextField fx:id="tfDossierSortie" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Button onAction="#doParcourirSortie" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+
+                        <Label text="Fichier processus" GridPane.rowIndex="2" />
+                        <TextField fx:id="tfProcessus" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                        <Button onAction="#doParcourirProcessus" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+
+                        <Label text="Fichier ressources" GridPane.rowIndex="3" />
+                        <TextField fx:id="tfRessources" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                        <Button onAction="#doParcourirRessources" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="3" />
+
+                        <Label text="Profil d'énergie" GridPane.rowIndex="4" />
+                        <TextField fx:id="tfEnergie" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                        <Button onAction="#doParcourirEnergie" text="Parcourir…" GridPane.columnIndex="2" GridPane.rowIndex="4" />
                      </children>
                   </GridPane>
                </content>
@@ -59,7 +72,6 @@
                      <children>
                         <CheckBox fx:id="cbFIFO" selected="true" text="FIFO" />
                         <CheckBox fx:id="cbRR" selected="true" text="RR (Round Robin)" />
-                        <CheckBox fx:id="cbEDF" selected="true" text="EDF" />
                      </children>
                   </HBox>
                </content>
@@ -109,27 +121,6 @@
                </content>
             </TitledPane>
 
-            <!-- EDF -->
-            <TitledPane fx:id="paneEDF" collapsible="false" text="EDF — fichiers de sortie">
-               <content>
-                  <GridPane hgap="8.0" vgap="8.0">
-                     <padding>
-                        <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
-                     </padding>
-                     <columnConstraints>
-                        <ColumnConstraints minWidth="140.0" />
-                        <ColumnConstraints hgrow="ALWAYS" />
-                     </columnConstraints>
-                     <children>
-                        <Label text="Fichier global" GridPane.rowIndex="0" />
-                        <TextField fx:id="tfGlobalEDF" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                        <Label text="Fichier allocations" GridPane.rowIndex="1" />
-                        <TextField fx:id="tfAllocEDF" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                     </children>
-                  </GridPane>
-               </content>
-            </TitledPane>
-
             <!-- Métriques -->
             <TitledPane collapsible="false" text="Métriques (commun aux algorithmes)">
                <content>
@@ -142,8 +133,10 @@
                         <ColumnConstraints hgrow="ALWAYS" />
                      </columnConstraints>
                      <children>
-                        <Label text="Fichier métriques" />
-                        <TextField fx:id="tfMetriques" GridPane.columnIndex="1" />
+                        <Label text="Fichier métriques" GridPane.rowIndex="0" />
+                        <TextField fx:id="tfMetriques" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <Label text="Métriques d'énergie" GridPane.rowIndex="1" />
+                        <TextField fx:id="tfMetriquesEnergie" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                      </children>
                   </GridPane>
                </content>
@@ -157,6 +150,12 @@
                   <Button defaultButton="true" onAction="#doEnregistrer" text="Enregistrer config.txt" />
                </children>
             </HBox>
+
+            <HBox alignment="CENTER_RIGHT" spacing="8.0">
+               <children>
+                  <Button onAction="#doExecuterPython" text="Exécuter Python" />
+               </children>
+            </HBox>
             <Label fx:id="labelStatut" wrapText="true" />
 
             <Separator />
@@ -166,6 +165,11 @@
             <HBox spacing="8.0">
                <children>
                   <Button maxWidth="Infinity" onAction="#doAllerStats" text="Statistiques et graphiques" HBox.hgrow="ALWAYS" />
+                  <Button maxWidth="Infinity" disable="true" text="Gantt par processus" HBox.hgrow="ALWAYS">
+                     <tooltip>
+                        <Tooltip text="Vue prise en charge par un autre membre de l'équipe" />
+                     </tooltip>
+                  </Button>
                   <Button maxWidth="Infinity" onAction="#doAllerGanttProcesseur" text="Gantt par processeur" HBox.hgrow="ALWAYS" />
                </children>
             </HBox>
