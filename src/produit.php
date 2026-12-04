@@ -292,6 +292,22 @@
 
 </main>
 
+<script>
+    function updateQuantity(change) {
+        const quantityInput = document.getElementById("productQuantity");
+
+        let quantity = parseInt(quantityInput.value) || 1;
+
+        quantity += change;
+
+        if (quantity < 1) {
+            quantity = 1;
+        }
+
+        quantityInput.value = quantity;
+    }
+</script>
+
 <?php
     include("includes/footer.php")
 ?>
