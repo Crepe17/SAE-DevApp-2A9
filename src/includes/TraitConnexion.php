@@ -12,9 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (array_key_exists($nom, $utilisateurs)) {
 
         if ($utilisateurs[$nom] === $password) {
-            $_SESSION['SMoradoAntoine'] = $nom;
+            $_SESSION['SImaginaire'] = $nom;
             
-            setcookie("CMoradoAntoine", $nom, time() + 3600, "/");
+            setcookie("CImaginaire", $nom, time() + 3600, "/");
             
             header('Location: index.php');
             exit();
