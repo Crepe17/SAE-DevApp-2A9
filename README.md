@@ -70,8 +70,17 @@ Le projet est découpé en sprints de 2 semaines gérés via l'onglet Projects (
 
 ## Télétravail
 
-12/11/2026 - Télétravail
-20/11/2026 - Télétravail
+12/11/2026 — Télétravail
+
+20/11/2026 — Télétravail
+
+Mardi 01/12/2026 — 14h00 à 17h15
+
+Lundi 07/12/2026 — 14h00 à 17h15
+
+Mercredi 09/12/2026 — 14h00 à 17h15
+
+Jeudi 17/12/2026 — Toute la matinée
 
 ## Installation & Lancement en local
 
