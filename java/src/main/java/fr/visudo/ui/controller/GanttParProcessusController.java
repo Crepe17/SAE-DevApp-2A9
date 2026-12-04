@@ -6,6 +6,8 @@ import java.util.ArrayList;
 
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
 
 public class GanttParProcessusController {
 
@@ -31,9 +33,22 @@ public class GanttParProcessusController {
 
     @FXML
     private void afficher() {
+        GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+
         ArrayList<String[]> processus = lireCSV("python/Outputs/test1/resultats_roundrobin_global.csv");
+
+        for (int t = 0; t <= 40; t++) {
+            gc.setFill(Color.BLACK);
+            gc.fillText("" + t, 60 + t * 30, 20);
+        }
+
         for (int i = 0; i < processus.size(); i++) {
-            System.out.println(processus.get(i)[0] + " arrive a " + processus.get(i)[1]);
+            String id = processus.get(i)[0];
+            int y = 40 + i * 40;
+
+            gc.setFill(Color.BLACK);
+            gc.fillText(id, 10, y + 20);
         }
     }
 }
