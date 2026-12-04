@@ -48,6 +48,7 @@ def main(chemin_in: str, chemin_out: str, algorithmes: list[str] | None = None) 
 
     processus = reader.lire_processus(chemin_processus)
     ressources = reader.lire_ressources(chemin_ressources)
+    config["chemin_energie"] = chemin_in / config.get("fichier_energie", "energie.csv")
 
     if algorithmes is None:
         algorithmes_a_lancer = config["algorithmes"]
