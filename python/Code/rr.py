@@ -126,3 +126,11 @@ def round_robin(processus, ressources, quantum, energie):
         t = t + 1
 
     return Resultat("RR", copie, gantt, allocations, t)
+
+
+SUFFIXE = "RoundRobin"
+
+
+def executer(processus, ressources, config):
+    energie = lire_energie(config["chemin_energie"])
+    return round_robin(processus, ressources, config["quantum"], energie)
