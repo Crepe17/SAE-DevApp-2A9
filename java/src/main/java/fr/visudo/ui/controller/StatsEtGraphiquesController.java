@@ -1,10 +1,14 @@
 package fr.visudo.ui.controller;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import java.io.IOException;
 import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -53,14 +57,7 @@ public class StatsEtGraphiquesController implements Initializable {
         configurerColonnes();
         processusTableView.setItems(processusData);
         metriquesTableView.setItems(metriquesData);
-
-        try {
-            chargerCSVProcess();
-            chargerCSVMetrique();
-            mettreAJourGraphique();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        chargerResultatsActuels();
     }
 
     private void configurerColonnes() {
@@ -76,43 +73,84 @@ public class StatsEtGraphiquesController implements Initializable {
         colMakespan.setCellValueFactory(new PropertyValueFactory<>("makespan"));
     }
 
-    public void chargerCSVProcess() throws IOException {
-        Path chemin = Path.of("Outputs/Test1/processus.csv");
-        List<String> lignes = Files.readAllLines(chemin);
-        processusData.clear();
+    public void chargerResultatsActuels() {
+        try {
+            File dossierPython = new File("python/Code").getCanonicalFile();
+            File dossierRacine = dossierPython.getParentFile();
+            File dossierSortie = new File(dossierRacine, "Outputs/test1");
 
-        for (int i = 1; i < lignes.size(); i++) {
-            String ligne = lignes.get(i).trim();
-            if (ligne.isEmpty()) {
-                continue;
+            File csvMetriques = new File(dossierSortie, "metriques.csv");
+            File csvProcFifo = new File(dossierSortie, "resultats_fifo_global.csv");
+            File csvAllocFifo = new File(dossierSortie, "resultats_fifo_allocations.csv");
+
+            if (csvProcFifo.exists()) {
+                Map<String, Integer> ramParProcessus = lireRamAllocations(csvAllocFifo);
+                remplirProcessus(lireCSV(csvProcFifo), ramParProcessus);
             }
-            String[] colonnes = ligne.split(",");
+            if (csvMetriques.exists()) {
+                remplirMetriques(lireCSV(csvMetriques));
+                mettreAJourGraphique();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private List<String[]> lireCSV(File fichier) throws IOException {
+        List<String[]> lignesCsv = new ArrayList<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(fichier))) {
+            String ligne;
+            boolean premiereLigne = true;
+
+            while ((ligne = br.readLine()) != null) {
+                ligne = ligne.trim();
+                if (ligne.isEmpty()) {
+                    continue;
+                }
+                if (premiereLigne) {
+                    premiereLigne = false;
+                    continue;
+                }
+                lignesCsv.add(ligne.split(","));
+            }
+        }
+
+        return lignesCsv;
+    }
+
+    private Map<String, Integer> lireRamAllocations(File fichierAlloc) throws IOException {
+        Map<String, Integer> ramParProcessus = new HashMap<>();
+        if (!fichierAlloc.exists()) {
+            return ramParProcessus;
+        }
+        for (String[] colonnes : lireCSV(fichierAlloc)) {
+            String id = colonnes[1].trim();
+            int ram = Integer.parseInt(colonnes[4].trim());
+            ramParProcessus.put(id, ram);
+        }
+        return ramParProcessus;
+    }
+
+    private void remplirProcessus(List<String[]> lignesCsv, Map<String, Integer> ramParProcessus) {
+        processusData.clear();
+        for (String[] colonnes : lignesCsv) {
             String id = colonnes[0].trim();
             int soumission = Integer.parseInt(colonnes[1].trim());
             int debut = Integer.parseInt(colonnes[2].trim());
             int fin = Integer.parseInt(colonnes[3].trim());
-            int ram = Integer.parseInt(colonnes[4].trim());
-
+            int ram = ramParProcessus.getOrDefault(id, 0);
             processusData.add(new ProcessusLigne(id, soumission, debut, fin, ram));
         }
     }
 
-    public void chargerCSVMetrique() throws IOException {
-        Path chemin = Path.of("Outputs/Test1/metriques.csv");
-        List<String> lignes = Files.readAllLines(chemin);
+    private void remplirMetriques(List<String[]> lignesCsv) {
         metriquesData.clear();
-
-        for (int i = 1; i < lignes.size(); i++) {
-            String ligne = lignes.get(i).trim();
-            if (ligne.isEmpty()) {
-                continue;
-            }
-            String[] colonnes = ligne.split(",");
+        for (String[] colonnes : lignesCsv) {
             String politique = colonnes[0].trim();
-            Double attenteMoy = Double.parseDouble(colonnes[1].trim());
-            Double reponseMoy = Double.parseDouble(colonnes[2].trim());
-            int makespan = Integer.parseInt(colonnes[3].trim());
-
+            int makespan = Integer.parseInt(colonnes[1].trim());
+            double attenteMoy = Double.parseDouble(colonnes[2].trim());
+            double reponseMoy = Double.parseDouble(colonnes[4].trim());
             metriquesData.add(new MetriqueLigne(politique, attenteMoy, reponseMoy, makespan));
         }
     }
