@@ -37,6 +37,7 @@ public class GanttParProcessusController {
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
         ArrayList<String[]> processus = lireCSV("python/Outputs/test1/resultats_roundrobin_global.csv");
+        ArrayList<String[]> allocations = lireCSV("python/Outputs/test1/resultats_roundrobin_allocations.csv");
 
         for (int t = 0; t <= 40; t++) {
             gc.setFill(Color.BLACK);
@@ -45,10 +46,29 @@ public class GanttParProcessusController {
 
         for (int i = 0; i < processus.size(); i++) {
             String id = processus.get(i)[0];
+            int arrivee = Integer.parseInt(processus.get(i)[1]);
+            int fin = Integer.parseInt(processus.get(i)[3]);
             int y = 40 + i * 40;
 
             gc.setFill(Color.BLACK);
             gc.fillText(id, 10, y + 20);
+
+            gc.setFill(Color.LIGHTGRAY);
+            gc.fillRect(60 + arrivee * 30, y, (fin - arrivee) * 30, 30);
+
+            for (int j = 0; j < allocations.size(); j++) {
+                String cpu = allocations.get(j)[0];
+                String idAlloc = allocations.get(j)[1];
+                int debut = Integer.parseInt(allocations.get(j)[2]);
+                int finAlloc = Integer.parseInt(allocations.get(j)[3]);
+
+                if (idAlloc.equals(id)) {
+                    gc.setFill(Color.CORNFLOWERBLUE);
+                    gc.fillRect(60 + debut * 30, y, (finAlloc - debut) * 30, 30);
+                    gc.setFill(Color.BLACK);
+                    gc.fillText(cpu, 60 + debut * 30 + 3, y + 20);
+                }
+            }
         }
     }
 }
