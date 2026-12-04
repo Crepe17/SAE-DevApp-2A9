@@ -19,6 +19,7 @@ final class Navigation {
 
     static final String CONFIGURATION = "/fr/visudo/ui/controller/ConfigurationView.fxml";
     static final String GANTT_PROCESSEUR = "/fr/visudo/ui/controller/GanttParProcesseur.fxml";
+    static final String GANTT_PROCESSUS = "/fr/visudo/ui/controller/GanttParProcessus.fxml";
     static final String STATS = "/fr/visudo/ui/controller/StatsEtGraphiques.fxml";
     static final String CSS = "/fr/visudo/ui/css/style.css";
 
