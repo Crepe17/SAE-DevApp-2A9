@@ -1,3 +1,5 @@
+"""Lecture et validation des fichiers d'entrée du simulateur."""
+
 import csv
 import json
 import re

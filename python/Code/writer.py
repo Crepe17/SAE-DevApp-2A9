@@ -1,3 +1,5 @@
+"""Écriture des fichiers CSV de résultats."""
+
 import csv
 from pathlib import Path
 

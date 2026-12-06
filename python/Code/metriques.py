@@ -1,3 +1,5 @@
+"""Calcul des métriques globales d'une simulation."""
+
 from models import Ressources, Resultat
 
 

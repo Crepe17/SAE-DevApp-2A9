@@ -1,3 +1,5 @@
+"""Politique d'ordonnancement FIFO."""
+
 from models import Processus, Ressources, Resultat
 from scheduler import simuler
 

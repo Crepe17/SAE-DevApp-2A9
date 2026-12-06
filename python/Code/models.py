@@ -1,3 +1,5 @@
+"""Modèles de données utilisés par le simulateur."""
+
 from dataclasses import dataclass, field
 
 

@@ -1,3 +1,5 @@
+"""Moteur de simulation commun aux politiques FIFO et Round Robin."""
+
 from collections import deque
 from copy import deepcopy
 from dataclasses import dataclass, field

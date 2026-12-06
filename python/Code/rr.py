@@ -1,3 +1,5 @@
+"""Politique d'ordonnancement Round Robin."""
+
 from models import Processus, Ressources, Resultat
 from scheduler import simuler
 

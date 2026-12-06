@@ -1,3 +1,5 @@
+"""Point d'entrée du simulateur d'ordonnancement FIFO / Round Robin."""
+
 import argparse
 import sys
 from pathlib import Path
@@ -75,8 +77,40 @@ def _config_globale():
     return None
 
 
+def _lire_config(fichier_config: str | None):
+    """Lit un fichier de configuration précis, ou la configuration globale."""
+    if fichier_config is None:
+        return _config_globale()
+
+    fichier = Path(fichier_config)
+
+    if not fichier.is_absolute():
+        candidats = (Path.cwd() / fichier, RACINE / fichier, DOSSIER / fichier)
+        for candidat in candidats:
+            if candidat.is_file():
+                fichier = candidat
+                break
+
+    if not fichier.is_file():
+        raise FileNotFoundError(f"Fichier de configuration introuvable : {fichier}")
+
+    config = reader.lire_config(fichier.parent, fichier.name)
+
+    if "dossier_entree" not in config:
+        try:
+            config["dossier_entree"] = str(fichier.parent.relative_to(RACINE))
+        except ValueError:
+            config["dossier_entree"] = str(fichier.parent)
+
+    if "dossier_sortie" not in config:
+        config["dossier_sortie"] = f"Outputs/{fichier.parent.name}"
+
+    return config
+
+
 def main(chemin_in: str | None = None, chemin_out: str | None = None,
-         algorithmes: list[str] | None = None) -> None:
+         algorithmes: list[str] | None = None,
+         fichier_config: str | None = None) -> None:
     """Lance les algorithmes demandés.
 
     Args:
@@ -86,8 +120,10 @@ def main(chemin_in: str | None = None, chemin_out: str | None = None,
             configuration globale est utilisée.
         algorithmes: algorithmes à lancer. Si None, la configuration est
             utilisée.
+        fichier_config: fichier config.txt à utiliser. Si None, la
+            configuration globale Inputs/config.txt est utilisée.
     """
-    config = _config_globale()
+    config = _lire_config(fichier_config)
 
     if config is None:
         if chemin_in is None:
@@ -144,6 +180,7 @@ def main(chemin_in: str | None = None, chemin_out: str | None = None,
         resultat = module.executer(processus, ressources, config)
         metrique = metriques.calculer(resultat, ressources)
         toutes_metriques.append(metrique)
+        afficher_metrique(metrique)
 
         nom_global = f"fichier_global_{module.SUFFIXE}"
         nom_allocations = f"fichier_allocations_{module.SUFFIXE}"
@@ -165,6 +202,18 @@ def main(chemin_in: str | None = None, chemin_out: str | None = None,
         chemin_out, config.get("fichier_metriques", "metriques.csv")
     )
     writer.ecrire_metriques(chemin_metriques, toutes_metriques)
+
+
+def afficher_metrique(metrique: dict) -> None:
+    """Affiche les métriques globales d'une politique dans la console."""
+    print(
+        f"{metrique['algorithme']} : "
+        f"attente moyenne={metrique['attente_moyenne']} | "
+        f"reponse moyenne={metrique['reponse_moyenne']} | "
+        f"makespan={metrique['duree_totale']} | "
+        f"energie={metrique['energie']} | "
+        f"butoirs={metrique['butoirs_respectes']}/{metrique['nb_processus']}"
+    )
 
 
 def normaliser_algorithme(nom: str) -> str:
@@ -222,6 +271,12 @@ def lire_arguments():
         nargs="*",
         help="algorithmes à lancer : FIFO et/ou RR",
     )
+    parseur.add_argument(
+        "--config",
+        dest="fichier_config",
+        default=None,
+        help="fichier config.txt à utiliser à la place de Inputs/config.txt",
+    )
     return parseur.parse_args()
 
 
@@ -229,6 +284,7 @@ if __name__ == "__main__":
     arguments = lire_arguments()
     try:
         algorithmes = lire_algorithmes(arguments.algorithmes)
-        main(arguments.entree, arguments.sortie, algorithmes)
+        main(arguments.entree, arguments.sortie, algorithmes,
+             arguments.fichier_config)
     except (FileNotFoundError, ValueError) as erreur:
         sys.exit(f"Erreur : {erreur}")
