@@ -12,9 +12,6 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
-/**
- * Navigation commune entre les pages de l'application.
- */
 final class Navigation {
 
     static final String CONFIGURATION = "/fr/visudo/ui/controller/ConfigurationView.fxml";

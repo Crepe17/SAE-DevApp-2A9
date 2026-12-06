@@ -1,56 +1,27 @@
 package fr.visudo.ui.model;
 
+/**
+ * Représente une ligne de métriques affichée dans l'interface.
+ *
+ * @author Antoine Morado (Crepe17)
+ */
 public class MetriqueLigne {
-    private final String algo;
-    private final double attenteMoy;
-    private final double reponseMoy;
-    private final int makespan;
-    private final double energieConso;
-    private final double energieDispo;
-    private final double tauxEnergie;
 
-    public MetriqueLigne(
-            String algo,
-            double attenteMoy,
-            double reponseMoy,
-            int makespan,
-            double energieConso,
-            double energieDispo,
-            double tauxEnergie) {
-        this.algo = algo;
+    private final String politique;
+    private final Double attenteMoy;
+    private final Double reponseMoy;
+    private final int makespan;
+
+    public MetriqueLigne(String politique, Double attenteMoy,
+                         Double reponseMoy, int makespan) {
+        this.politique = politique;
         this.attenteMoy = attenteMoy;
         this.reponseMoy = reponseMoy;
         this.makespan = makespan;
-        this.energieConso = energieConso;
-        this.energieDispo = energieDispo;
-        this.tauxEnergie = tauxEnergie;
     }
 
-    public String getAlgo() {
-        return algo;
-    }
-
-    public double getAttenteMoy() {
-        return attenteMoy;
-    }
-
-    public double getReponseMoy() {
-        return reponseMoy;
-    }
-
-    public int getMakespan() {
-        return makespan;
-    }
-
-    public double getEnergieConso() {
-        return energieConso;
-    }
-
-    public double getEnergieDispo() {
-        return energieDispo;
-    }
-
-    public double getTauxEnergie() {
-        return tauxEnergie;
-    }
+    public String getPolitique() { return politique; }
+    public Double getAttenteMoy() { return attenteMoy; }
+    public Double getReponseMoy() { return reponseMoy; }
+    public int getMakespan() { return makespan; }
 }

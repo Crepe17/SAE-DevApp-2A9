@@ -1,14 +1,22 @@
-package fr.visudo.ui.controller;
+package fr.visudo.service;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-final class CheminsPython {
+/**
+ * Localise le projet Python depuis le répertoire de travail de l'application.
+ *
+ * @author Khaled Mdéré (Negrus976)
+ */
+public final class CheminsPython {
 
     private CheminsPython() {
     }
 
-    static Path dossierPython() {
+    /**
+     * @return le dossier racine python/.
+     */
+    public static Path dossierPython() {
         Path courant = Path.of("").toAbsolutePath().normalize();
 
         for (Path dossier = courant; dossier != null; dossier = dossier.getParent()) {
@@ -18,11 +26,13 @@ final class CheminsPython {
             }
         }
 
-        // Dernier recours : execution du code par défaut.
         return courant.resolve("python").normalize();
     }
 
-    static Path dossierCode() {
+    /**
+     * @return le dossier python/Code contenant main.py.
+     */
+    public static Path dossierCode() {
         return dossierPython().resolve("Code");
     }
 }

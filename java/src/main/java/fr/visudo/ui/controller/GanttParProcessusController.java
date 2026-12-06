@@ -9,6 +9,11 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
+/**
+ * Contrôleur du Gantt par processus.
+ *
+ * @author Wail Moumtaz (wawa3133)
+ */
 public class GanttParProcessusController {
 
     @FXML

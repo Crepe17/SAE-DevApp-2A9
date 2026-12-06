@@ -8,6 +8,11 @@ import javafx.fxml.Initializable;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.StackPane;
 
+/**
+ * Contrôleur de la fenêtre principale de l'application.
+ *
+ * @author Khaled Mdéré (Negrus976)
+ */
 public class AppMainFrameController implements Initializable {
 
     @FXML

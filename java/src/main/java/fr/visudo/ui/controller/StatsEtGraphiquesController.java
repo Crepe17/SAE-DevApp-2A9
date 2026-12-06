@@ -1,5 +1,10 @@
 package fr.visudo.ui.controller;
 
+import fr.visudo.service.ConfigurationPython;
+import fr.visudo.service.CsvUtils;
+import fr.visudo.ui.model.EnergieLigne;
+import fr.visudo.ui.model.MetriqueLigne;
+import fr.visudo.ui.model.ProcessusLigne;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -27,6 +32,9 @@ import javafx.scene.control.cell.PropertyValueFactory;
 /**
  * Contrôleur de l'écran des statistiques.
  * Il affiche les processus, les métriques générales et l'énergie utilisée.
+ *
+ * @author Antoine Morado (Crepe17)
+ * @author Khaled Mdéré (Negrus976)
  */
 public class StatsEtGraphiquesController implements Initializable {
 
@@ -350,84 +358,5 @@ public class StatsEtGraphiquesController implements Initializable {
         }
 
         metriquesBarChart.getData().setAll(serieAttente, serieReponse, serieMakespan);
-    }
-
-    /**
-     * Ligne du tableau des processus.
-     */
-    public static class ProcessusLigne {
-        private final String id;
-        private final int soumission;
-        private final int duree;
-        private final int ram;
-        private final int priorite;
-        private final int butoir;
-        private final int debut;
-        private final int fin;
-
-        public ProcessusLigne(String id, int soumission, int duree, int ram,
-                              int priorite, int butoir, int debut, int fin) {
-            this.id = id;
-            this.soumission = soumission;
-            this.duree = duree;
-            this.ram = ram;
-            this.priorite = priorite;
-            this.butoir = butoir;
-            this.debut = debut;
-            this.fin = fin;
-        }
-
-        public String getId() { return id; }
-        public int getSoumission() { return soumission; }
-        public int getDuree() { return duree; }
-        public int getRam() { return ram; }
-        public int getPriorite() { return priorite; }
-        public int getButoir() { return butoir; }
-        public int getDebut() { return debut; }
-        public int getFin() { return fin; }
-    }
-
-    /**
-     * Ligne du tableau des métriques d'énergie.
-     */
-    public static class EnergieLigne {
-        private final String algorithme;
-        private final int consommee;
-        private final int disponible;
-        private final Double taux;
-
-        public EnergieLigne(String algorithme, int consommee, int disponible, Double taux) {
-            this.algorithme = algorithme;
-            this.consommee = consommee;
-            this.disponible = disponible;
-            this.taux = taux;
-        }
-
-        public String getAlgorithme() { return algorithme; }
-        public int getConsommee() { return consommee; }
-        public int getDisponible() { return disponible; }
-        public Double getTaux() { return taux; }
-    }
-
-    /**
-     * Ligne du tableau des métriques.
-     */
-    public static class MetriqueLigne {
-        private final String politique;
-        private final Double attenteMoy;
-        private final Double reponseMoy;
-        private final int makespan;
-
-        public MetriqueLigne(String politique, Double attenteMoy, Double reponseMoy, int makespan) {
-            this.politique = politique;
-            this.attenteMoy = attenteMoy;
-            this.reponseMoy = reponseMoy;
-            this.makespan = makespan;
-        }
-
-        public String getPolitique() { return politique; }
-        public Double getAttenteMoy() { return attenteMoy; }
-        public Double getReponseMoy() { return reponseMoy; }
-        public int getMakespan() { return makespan; }
     }
 }

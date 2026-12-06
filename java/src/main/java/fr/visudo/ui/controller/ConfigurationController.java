@@ -1,5 +1,7 @@
 package fr.visudo.ui.controller;
 
+import fr.visudo.service.ConfigurationPython;
+import fr.visudo.service.ExecutionPython;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -26,6 +28,11 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
+/**
+ * Contrôleur de l'écran de configuration.
+ *
+ * @author Khaled Mdéré (Negrus976)
+ */
 public class ConfigurationController implements Initializable {
 
     @FXML private TextField tfDossierEntree;

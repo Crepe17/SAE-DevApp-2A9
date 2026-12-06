@@ -1,15 +1,7 @@
-/**
- * Classe publique : GanttParProcesseurController
- *
- * Contrôleur de l'écran Gantt par processeur.
- * Il lance la simulation Python pour FIFO ou Round Robin, lit le fichier CSV
- * des allocations puis dessine le Gantt.
- * Les curseurs permettent d'ajuster la largeur, la hauteur et les marges du
- * dessin.
- */
-
 package fr.visudo.ui.controller;
 
+import fr.visudo.service.ConfigurationPython;
+import fr.visudo.service.ExecutionPython;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
@@ -22,6 +14,11 @@ import java.io.*;
 import java.util.*;
 import javafx.application.Platform;
 
+/**
+ * Contrôleur du Gantt par processeur.
+ *
+ * @author Gabriel Pierrot (gabriel_p)
+ */
 public class GanttParProcesseurController {
 
     @FXML

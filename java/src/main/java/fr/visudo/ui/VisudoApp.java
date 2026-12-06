@@ -9,7 +9,11 @@ import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
-
+/**
+ * Application JavaFX principale.
+ *
+ * @author Khaled Mdéré (Negrus976)
+ */
 public class VisudoApp extends Application {
     
     private Stage primaryStage;

@@ -1,4 +1,4 @@
-package fr.visudo.ui.controller;
+package fr.visudo.service;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,12 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Petites fonctions de lecture des fichiers CSV produits par Python.
+ * Fonctions de lecture des fichiers CSV produits par Python.
+ *
+ * @author Khaled Mdéré (Negrus976)
  */
-final class CsvUtils {
+public final class CsvUtils {
 
     private CsvUtils() {
-        // Classe utilitaire
     }
 
     /**
@@ -24,7 +25,7 @@ final class CsvUtils {
      * @return une liste de lignes, chaque ligne étant une map colonne -> valeur.
      * @throws IOException si le fichier ne peut pas être lu.
      */
-    static List<Map<String, String>> lire(Path fichier) throws IOException {
+    public static List<Map<String, String>> lire(Path fichier) throws IOException {
         List<Map<String, String>> lignes = new ArrayList<>();
 
         if (!Files.exists(fichier)) {
@@ -60,15 +61,23 @@ final class CsvUtils {
 
     /**
      * Lit une valeur texte, ou une chaîne vide si la colonne est absente.
+     *
+     * @param ligne ligne CSV.
+     * @param colonne nom de la colonne.
+     * @return la valeur texte.
      */
-    static String texte(Map<String, String> ligne, String colonne) {
+    public static String texte(Map<String, String> ligne, String colonne) {
         return ligne.getOrDefault(colonne, "");
     }
 
     /**
      * Lit une valeur entière, ou 0 si la colonne est absente ou vide.
+     *
+     * @param ligne ligne CSV.
+     * @param colonne nom de la colonne.
+     * @return la valeur entière.
      */
-    static int entier(Map<String, String> ligne, String colonne) {
+    public static int entier(Map<String, String> ligne, String colonne) {
         String valeur = texte(ligne, colonne);
         if (valeur.isEmpty()) {
             return 0;
@@ -78,8 +87,12 @@ final class CsvUtils {
 
     /**
      * Lit une valeur décimale, ou 0.0 si la colonne est absente ou vide.
+     *
+     * @param ligne ligne CSV.
+     * @param colonne nom de la colonne.
+     * @return la valeur décimale.
      */
-    static double decimal(Map<String, String> ligne, String colonne) {
+    public static double decimal(Map<String, String> ligne, String colonne) {
         String valeur = texte(ligne, colonne);
         if (valeur.isEmpty()) {
             return 0.0;
