@@ -6,9 +6,9 @@ dossier_entree = Inputs/test1
 dossier_sortie = Outputs/test1
 
 # Fichiers d'entrée
-fichier_processus = processus.csv
-fichier_ressources = ressources.json
-fichier_energie = energie.csv
+fichier_processus = Inputs/test1/processus.csv
+fichier_ressources = Inputs/test1/ressources.json
+fichier_energie = Inputs/test1/energie.csv
 algorithmes = FIFO,RR
 
 # Fichiers de sortie pour FIFO

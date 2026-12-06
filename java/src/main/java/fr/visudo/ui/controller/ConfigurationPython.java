@@ -68,14 +68,40 @@ final class ConfigurationPython {
      * @return le chemin d'un fichier d'entrée défini dans config.txt.
      */
     static Path fichierEntree(String cle, String nomParDefaut) {
-        return dossierEntree().resolve(valeur(cle, nomParDefaut));
+        Path fichier = Path.of(valeur(cle, nomParDefaut));
+
+        if (fichier.isAbsolute()) {
+            return fichier.normalize();
+        }
+
+        Path dansEntree = dossierEntree().resolve(fichier).normalize();
+        if (Files.exists(dansEntree)) {
+            return dansEntree;
+        }
+
+        Path depuisRacine = CheminsPython.dossierPython().resolve(fichier).normalize();
+        if (Files.exists(depuisRacine)) {
+            return depuisRacine;
+        }
+
+        return dansEntree;
     }
 
     /**
      * @return le chemin d'un fichier de sortie défini dans config.txt.
      */
     static Path fichierSortie(String cle, String nomParDefaut) {
-        return dossierSortie().resolve(valeur(cle, nomParDefaut));
+        Path fichier = Path.of(valeur(cle, nomParDefaut));
+
+        if (fichier.isAbsolute()) {
+            return fichier.normalize();
+        }
+
+        if (fichier.getNameCount() > 1) {
+            return CheminsPython.dossierPython().resolve(fichier).normalize();
+        }
+
+        return dossierSortie().resolve(fichier).normalize();
     }
 
     /**

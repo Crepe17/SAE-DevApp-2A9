@@ -9,7 +9,6 @@
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
-<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -165,11 +164,6 @@
             <HBox spacing="8.0">
                <children>
                   <Button maxWidth="Infinity" onAction="#doAllerStats" text="Statistiques et graphiques" HBox.hgrow="ALWAYS" />
-                  <Button maxWidth="Infinity" disable="true" text="Gantt par processus" HBox.hgrow="ALWAYS">
-                     <tooltip>
-                        <Tooltip text="Vue prise en charge par un autre membre de l'équipe" />
-                     </tooltip>
-                  </Button>
                   <Button maxWidth="Infinity" onAction="#doAllerGanttProcesseur" text="Gantt par processeur" HBox.hgrow="ALWAYS" />
                   <Button maxWidth="Infinity" onAction="#doAllerGanttProcessus" text="Gantt par processus" HBox.hgrow="ALWAYS" />
                </children>

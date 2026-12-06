@@ -1,0 +1,22 @@
+# Configuration de l'ordonnanceur - scénario test3 (ressources limitées)
+dossier_entree = Inputs/test3
+dossier_sortie = Outputs/test3
+fichier_processus = processus.csv
+fichier_ressources = ressources.json
+fichier_energie = energie.csv
+algorithmes = FIFO,RR
+
+# Fichiers de sortie pour FIFO
+fichier_global_FIFO = resultats_fifo_global.csv
+fichier_allocations_FIFO = resultats_fifo_allocations.csv
+
+# Fichiers de sortie pour RR
+fichier_global_RoundRobin = resultats_roundrobin_global.csv
+fichier_allocations_RoundRobin = resultats_roundrobin_allocations.csv
+
+# Fichier métriques commun
+fichier_metriques = metriques.csv
+fichier_metriques_energie = metriques_energie.csv
+
+# Paramètres
+quantum = 3

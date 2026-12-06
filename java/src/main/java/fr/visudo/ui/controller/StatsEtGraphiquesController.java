@@ -197,8 +197,8 @@ public class StatsEtGraphiquesController implements Initializable {
         for (Map<String, String> allocation : allocations) {
             tempsMax = Math.max(tempsMax, CsvUtils.entier(allocation, "fin"));
         }
-        for (int instant : energieDisponible.keySet()) {
-            tempsMax = Math.max(tempsMax, instant + 1);
+        if (tempsMax == 0) {
+            tempsMax = energieDisponible.size();
         }
 
         XYChart.Series<Number, Number> serieDisponible = new XYChart.Series<>();
@@ -259,8 +259,8 @@ public class StatsEtGraphiquesController implements Initializable {
             for (Map<String, String> ligne : lignes) {
                 tempsMax = Math.max(tempsMax, CsvUtils.entier(ligne, "fin"));
             }
-            for (int instant : disponibles.keySet()) {
-                tempsMax = Math.max(tempsMax, instant + 1);
+            if (tempsMax == 0) {
+                tempsMax = disponibles.size();
             }
 
             int consommee = 0;

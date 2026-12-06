@@ -129,6 +129,53 @@ def lire_processus(fichier) -> list[Processus]:
     return liste
 
 
+def lire_energie(fichier) -> list[int]:
+    """Lit le profil d'énergie disponible par pas de temps.
+
+    Le fichier doit contenir les colonnes instant et energie_disponible.
+    La liste retournée est indexée par instant, avec 0 pour les instants
+    absents.
+    """
+    with open(fichier, newline="", encoding="utf-8-sig") as fichier_csv:
+        lecteur = csv.DictReader(fichier_csv)
+
+        colonnes = lecteur.fieldnames
+        if colonnes is None:
+            colonnes = []
+
+        for colonne in ("instant", "energie_disponible"):
+            if colonne not in colonnes:
+                raise ValueError(
+                    f"{fichier.name} : colonne manquante {colonne}"
+                )
+
+        valeurs = {}
+
+        for numero_ligne, ligne in enumerate(lecteur, 2):
+            try:
+                instant = int(ligne["instant"])
+                energie = int(ligne["energie_disponible"])
+            except (ValueError, TypeError) as erreur:
+                raise ValueError(
+                    f"{fichier.name}, ligne {numero_ligne} : "
+                    f"valeur invalide ({erreur})"
+                ) from erreur
+
+            if instant < 0 or energie < 0:
+                raise ValueError(
+                    f"{fichier.name}, ligne {numero_ligne} : "
+                    "instant ou énergie négatif"
+                )
+
+            valeurs[instant] = energie
+
+    if not valeurs:
+        raise ValueError(f"{fichier.name} : aucun profil d'énergie")
+
+    dernier_instant = max(valeurs)
+    return [valeurs.get(instant, 0) for instant in range(dernier_instant + 1)]
+
+
 def lire_ressources(fichier) -> Ressources:
     """Lit un fichier de ressources au format JSON ou CSV."""
     if fichier.suffix.lower() == ".json":
@@ -180,9 +227,11 @@ def lire_ressources(fichier) -> Ressources:
     except KeyError as erreur:
         raise ValueError(f"{fichier.name} : clé manquante {erreur}") from erreur
 
-    if ressources.nb_processeurs <= 0 or ressources.ram_totale <= 0:
+    if (ressources.nb_processeurs <= 0 or ressources.ram_totale <= 0
+            or ressources.energie_par_proc <= 0):
         raise ValueError(
-            f"{fichier.name} : au moins 1 CPU et de la RAM sont nécessaires"
+            f"{fichier.name} : au moins 1 CPU, de la RAM et de l'énergie "
+            "par processeur sont nécessaires"
         )
 
     return ressources
