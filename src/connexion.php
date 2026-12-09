@@ -42,6 +42,8 @@
 
                 <button type="submit" class="btn auth-submit">Valider</button>
             </form>
+
+            <a href="inscription.php">Inscription</a>
         </div>
     </div>
 </section>

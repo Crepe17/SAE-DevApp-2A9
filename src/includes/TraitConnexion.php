@@ -1,29 +1,28 @@
 <?php
 session_start();
 
-$utilisateurs = [
-    'Joe' => 'Biden',
-];
+require_once __DIR__ . '/../connect.inc.php';
+$pdo = $conn;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nom = isset($_POST['nom']) ? trim($_POST['nom']) : '';
     $password = isset($_POST['password']) ? trim($_POST['password']) : '';
 
-    if (array_key_exists($nom, $utilisateurs)) {
+    $stmt = $pdo->prepare('SELECT nom, mot_de_passe_hash FROM client WHERE nom = ?');
+    $stmt->execute([$nom]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($utilisateurs[$nom] === $password) {
-            $_SESSION['SImaginaire'] = $nom;
-            
-            setcookie("CImaginaire", $nom, time() + 3600, "/");
-            
-            header('Location: index.php');
+    if ($user) {
+        if (password_verify($password, $user['mot_de_passe_hash'])) {
+            $_SESSION['SImaginaire'] = $user['nom'];
+            setcookie("CImaginaire", $user['nom'], time() + 3600, "/");
+            header('Location: compte.php');
             exit();
         } else {
             $message = urlencode("Erreur d'identification... Recommencez");
             header("Location: FormConnexion.php?msgErreur=" . $message);
             exit();
         }
-
     } else {
         $message = urlencode("Utilisateur Inconnu");
         header("Location: FormConnexion.php?msgErreur=" . $message);
