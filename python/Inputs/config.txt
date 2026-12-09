@@ -2,13 +2,13 @@
 # Ce fichier est partagé entre l'interface Java et Python.
 
 # Dossiers (relatifs à la racine du projet python)
-dossier_entree = Inputs/test1
-dossier_sortie = Outputs/test1
+dossier_entree = Inputs/test3
+dossier_sortie = Outputs/test3
 
 # Fichiers d'entrée
-fichier_processus = Inputs/test1/processus.csv
-fichier_ressources = Inputs/test1/ressources.json
-fichier_energie = Inputs/test1/energie.csv
+fichier_processus = Inputs/test3/processus.csv
+fichier_ressources = Inputs/test3/ressources.json
+fichier_energie = Inputs/test3/energie.csv
 algorithmes = FIFO,RR
 
 # Fichiers de sortie pour FIFO

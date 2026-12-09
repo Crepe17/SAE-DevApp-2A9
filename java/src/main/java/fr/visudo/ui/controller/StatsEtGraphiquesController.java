@@ -94,26 +94,26 @@ public class StatsEtGraphiquesController implements Initializable {
         }
     }
 
-    private void configurerColonnes() {
-        colId.setCellValueFactory(new PropertyValueFactory<>("id"));
-        colSoumission.setCellValueFactory(new PropertyValueFactory<>("soumission"));
-        colDuree.setCellValueFactory(new PropertyValueFactory<>("duree"));
-        colRam.setCellValueFactory(new PropertyValueFactory<>("ram"));
-        colPriorite.setCellValueFactory(new PropertyValueFactory<>("priorite"));
-        colButoir.setCellValueFactory(new PropertyValueFactory<>("butoir"));
-        colDebut.setCellValueFactory(new PropertyValueFactory<>("debut"));
-        colFin.setCellValueFactory(new PropertyValueFactory<>("fin"));
+        private void configurerColonnes() {
+            colId.setCellValueFactory(new PropertyValueFactory<>("id"));
+            colSoumission.setCellValueFactory(new PropertyValueFactory<>("soumission"));
+            colDuree.setCellValueFactory(new PropertyValueFactory<>("duree"));
+            colRam.setCellValueFactory(new PropertyValueFactory<>("ram"));
+            colPriorite.setCellValueFactory(new PropertyValueFactory<>("priorite"));
+            colButoir.setCellValueFactory(new PropertyValueFactory<>("butoir"));
+            colDebut.setCellValueFactory(new PropertyValueFactory<>("debut"));
+            colFin.setCellValueFactory(new PropertyValueFactory<>("fin"));
 
-        colAlgo.setCellValueFactory(new PropertyValueFactory<>("politique"));
-        colAttenteMoy.setCellValueFactory(new PropertyValueFactory<>("attenteMoy"));
-        colReponseMoy.setCellValueFactory(new PropertyValueFactory<>("reponseMoy"));
-        colMakespan.setCellValueFactory(new PropertyValueFactory<>("makespan"));
+            colAlgo.setCellValueFactory(new PropertyValueFactory<>("politique"));
+            colAttenteMoy.setCellValueFactory(new PropertyValueFactory<>("attenteMoy"));
+            colReponseMoy.setCellValueFactory(new PropertyValueFactory<>("reponseMoy"));
+            colMakespan.setCellValueFactory(new PropertyValueFactory<>("makespan"));
 
-        colEnergieAlgo.setCellValueFactory(new PropertyValueFactory<>("algorithme"));
-        colEnergieConsommee.setCellValueFactory(new PropertyValueFactory<>("consommee"));
-        colEnergieDisponible.setCellValueFactory(new PropertyValueFactory<>("disponible"));
-        colEnergieTaux.setCellValueFactory(new PropertyValueFactory<>("taux"));
-    }
+            colEnergieAlgo.setCellValueFactory(new PropertyValueFactory<>("algorithme"));
+            colEnergieConsommee.setCellValueFactory(new PropertyValueFactory<>("consommee"));
+            colEnergieDisponible.setCellValueFactory(new PropertyValueFactory<>("disponible"));
+            colEnergieTaux.setCellValueFactory(new PropertyValueFactory<>("taux"));
+        }
 
     /**
      * Recharge le tableau des processus et le graphique d'énergie pour
