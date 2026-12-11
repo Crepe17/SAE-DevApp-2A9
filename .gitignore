@@ -6,6 +6,8 @@
 *.webp
 *.png
 *.avif
+*.yml
+*.sql
 .vscode/
 target/
 venv/
@@ -17,3 +19,5 @@ resultats_fifo_allocations.csv
 resultats_fifo_global.csv
 resultats_roundrobin_allocations.csv
 resultats_roundrobin_global.csv
+sql/mysql/
+src/assets/

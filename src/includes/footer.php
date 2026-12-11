@@ -7,10 +7,10 @@
       <nav aria-label="Explorer">
         <h2 class="label">Explorer</h2>
         <ul>
-          <li><a href="catalogue.html">Toutes les licences</a></li>
-          <li><a href="catalogue.html?categorie=vetements">Vêtements</a></li>
-          <li><a href="catalogue.html?categorie=figurines">Figurines</a></li>
-          <li><a href="catalogue.html?categorie=accessoires">Accessoires</a></li>
+          <li><a href="catalogue.php">Toutes les licences</a></li>
+          <li><a href="catalogue.php?categorie=vetements">Vêtements</a></li>
+          <li><a href="catalogue.php?categorie=figurines">Figurines</a></li>
+          <li><a href="catalogue.php?categorie=accessoires">Accessoires</a></li>
         </ul>
       </nav>
       <nav aria-label="À votre service">

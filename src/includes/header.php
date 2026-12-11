@@ -26,10 +26,10 @@
         <a href="catalogue.php">Catalogue</a>
         <a href="#licences">Licences</a>
       </nav>
-      <form class="search" role="search" action="includes/recherche.php">
+      <form class="search" role="search" action="catalogue.php">
         <label class="sr-only" for="q">Rechercher</label>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" name="q" type="search" placeholder="Une licence, un produit…">
+        <input id="q" name="q" type="search" placeholder="Une licence, un produit…" value="<?= htmlspecialchars(is_string($_GET['q'] ?? null) ? $_GET['q'] : '', ENT_QUOTES, 'UTF-8') ?>">
       </form>
       <div class="header-actions">
         <a class="icon-btn" href="compte.php" aria-label="Mon compte">

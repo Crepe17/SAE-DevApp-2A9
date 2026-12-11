@@ -1,7 +1,7 @@
 <?php 
 try {
     $conn = new PDO(
-        'mysql:host=localhost;dbname=imaginaire;charset=utf8mb4', 
+        'mysql:host=127.0.0.1;dbname=imaginaire;charset=utf8mb4', 
         'root', 
         'root', 
         [

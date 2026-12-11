@@ -37,15 +37,17 @@ function mots_de_recherche(string $saisie): array
 function criteres_depuis_get(array $get): array
 {
     $ids = fn($v) => array_values(array_unique(array_filter(
-        array_map('intval', (array) $v), fn($i) => $i > 0)));
+        array_map(fn($i) => is_scalar($i) ? (int) $i : 0, (array) $v), fn($i) => $i > 0)));
     $textes = fn($v) => array_values(array_unique(array_filter(
-        array_map(fn($s) => mb_substr(trim((string) $s), 0, 50), (array) $v), fn($s) => $s !== '')));
-    $nombre = fn($v) => (isset($v) && is_numeric($v) && (float) $v >= 0) ? (float) $v : null;
+        array_map(fn($s) => is_scalar($s) ? mb_substr(trim((string) $s), 0, 50) : '', (array) $v),
+        fn($s) => $s !== '')));
+    $texte = fn($v, string $defaut = ''): string => is_string($v) ? $v : $defaut;
+    $nombre = fn($v) => (is_numeric($v) && (float) $v >= 0) ? (float) $v : null;
 
-    $note = (int) ($get['note_min'] ?? 0);
+    $note = is_numeric($get['note_min'] ?? null) ? (int) $get['note_min'] : 0;
 
     return [
-        'q'             => mb_substr(trim((string) ($get['q'] ?? '')), 0, 100),
+        'q'             => mb_substr(trim($texte($get['q'] ?? '')), 0, 100),
         'categories'    => $ids($get['type'] ?? []),
         'licences'      => $ids($get['licence'] ?? []),
         'marques'       => $ids($get['marque'] ?? []),
@@ -56,7 +58,7 @@ function criteres_depuis_get(array $get): array
         'prix_max'      => $nombre($get['prix_max'] ?? null),
         'en_stock'      => isset($get['en_stock']),
         'note_min'      => ($note >= 1 && $note <= 5) ? $note : null,
-        'tri'           => (string) ($get['tri'] ?? 'pertinence'),
+        'tri'           => $texte($get['tri'] ?? 'pertinence', 'pertinence'),
     ];
 }
 
@@ -128,17 +130,20 @@ function construire_requete(array $c, string $mode): array
 
     $variante = [];
     if (!empty($c['tailles'])) {
-        $variante[] = 'v.taille IN (' . $w->liste($c['tailles']) . ')';
+        $variante[] = 't.libelle IN (' . $w->liste($c['tailles']) . ')';
     }
     if (!empty($c['coloris'])) {
-        $variante[] = 'v.coloris IN (' . $w->liste($c['coloris']) . ')';
+        $variante[] = 'c.libelle IN (' . $w->liste($c['coloris']) . ')';
     }
     if (!empty($c['en_stock'])) {
-        $variante[] = 'v.quantite_actuelle > 0';
+        $variante[] = 's.quantite_actuelle > 0';
     }
     if ($variante !== []) {
-        $where[] = 'EXISTS (SELECT 1 FROM variante_produit v WHERE v.id_produit = p.id_produit AND '
-                 . implode(' AND ', $variante) . ')';
+        $where[] = 'EXISTS (SELECT 1 FROM variante_produit v'
+                 . ' JOIN taille t ON t.id_taille = v.id_taille'
+                 . ' JOIN coloris c ON c.id_coloris = v.id_coloris'
+                 . ' JOIN stock s ON s.id_variante = v.id_variante'
+                 . ' WHERE v.id_produit = p.id_produit AND ' . implode(' AND ', $variante) . ')';
     }
     if (($c['note_min'] ?? null) !== null) {
         $where[] = '(SELECT AVG(a.note) FROM avis a WHERE a.id_produit = p.id_produit) >= ' . $w->lier($c['note_min']);
@@ -188,10 +193,18 @@ function executer_recherche(PDO $pdo, array $criteres, string $mode, int $page, 
          . ' (SELECT GROUP_CONCAT(l3.nom ORDER BY l3.nom SEPARATOR \', \')'
          . '    FROM produit_licence pl3 JOIN licence l3 ON l3.id_licence = pl3.id_licence'
          . '   WHERE pl3.id_produit = p.id_produit) AS licences,'
-         . ' (SELECT COALESCE(SUM(v2.quantite_actuelle), 0) FROM variante_produit v2'
+         . ' (SELECT COALESCE(SUM(s2.quantite_actuelle), 0) FROM variante_produit v2'
+         . '   JOIN stock s2 ON s2.id_variante = v2.id_variante'
          . '   WHERE v2.id_produit = p.id_produit) AS stock_total,'
          . ' (SELECT ROUND(AVG(a2.note), 1) FROM avis a2 WHERE a2.id_produit = p.id_produit) AS note_moyenne,'
          . ' (SELECT i.url FROM image_produit i WHERE i.id_produit = p.id_produit ORDER BY i.ordre LIMIT 1) AS image,'
+         . ' (CASE WHEN p.prix_solde IS NOT NULL THEN \'Soldes\''
+         . '   ELSE (SELECT r.libelle FROM produit_regroupement prr'
+         . '          JOIN regroupement r ON r.id_regroupement = prr.id_regroupement'
+         . '          WHERE prr.id_produit = p.id_produit'
+         . '          ORDER BY FIELD(r.libelle, \'Coups de cœur\', \'Nouveautés\', \'Meilleures ventes\','
+         . '                         \'Exclusivités\', \'Précommandes\', \'Made in France\', \'Soldes\')'
+         . '          LIMIT 1) END) AS badge,'
          . ' (' . $r['score'] . ') AS score'
          . $r['from']
          . ' ORDER BY ' . $r['tri']
