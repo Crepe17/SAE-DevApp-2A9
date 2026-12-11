@@ -370,6 +370,12 @@ input {
   font-size: 0.9rem;
 }
 
+.price s {
+  margin-right: 4px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .badge {
   position: absolute;
   top: 10px;
