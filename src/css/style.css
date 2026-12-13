@@ -178,6 +178,20 @@ input {
   border-color: var(--accent);
 }
 
+.search-submit {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.search-submit:hover {
+  color: var(--accent);
+}
+
 .header-actions {
   display: flex;
   gap: 6px;
