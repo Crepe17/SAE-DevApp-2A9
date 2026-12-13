@@ -51,29 +51,28 @@ $total    = $resultat['total'];
 $page     = $resultat['page'];
 $nb_pages = $resultat['nb_pages'];
 
-$licences = $conn->query(
-    'SELECT l.id_licence, l.nom,
-            (SELECT COUNT(*) FROM produit_licence pl JOIN produit p ON p.id_produit = pl.id_produit
-              WHERE pl.id_licence = l.id_licence AND p.actif = 1) AS nb
-       FROM licence l
-      ORDER BY nb DESC, l.nom'
-)->fetchAll(PDO::FETCH_ASSOC);
-$noms_licences = array_column($licences, 'nom', 'id_licence');
+$facettes = compter_facettes($conn, $criteres);
 
-$types = $conn->query(
-    'WITH RECURSIVE arbre AS (
-        SELECT id_categorie AS racine, id_categorie FROM categorie WHERE niveau = 1
-        UNION ALL
-        SELECT a.racine, f.id_categorie FROM categorie f JOIN arbre a ON f.id_categorie_parent = a.id_categorie
-     )
-     SELECT c.id_categorie, c.nom,
-            (SELECT COUNT(*) FROM produit p
-              WHERE p.actif = 1
-                AND p.id_categorie IN (SELECT id_categorie FROM arbre a WHERE a.racine = c.id_categorie)) AS nb
-       FROM categorie c
-      WHERE c.niveau = 1
-      ORDER BY c.id_categorie'
-)->fetchAll(PDO::FETCH_ASSOC);
+$licences = [];
+$noms_licences = [];
+foreach ($conn->query('SELECT id_licence, nom FROM licence') as $l) {
+    $id = (int) $l['id_licence'];
+    $noms_licences[$id] = $l['nom'];
+    $nb = $facettes['licences'][$id] ?? 0;
+    if ($nb > 0 || in_array($id, $criteres['licences'], true)) {
+        $licences[] = ['id_licence' => $id, 'nom' => $l['nom'], 'nb' => $nb];
+    }
+}
+usort($licences, static fn(array $a, array $b): int => ($b['nb'] <=> $a['nb']) ?: strcmp($a['nom'], $b['nom']));
+
+$types = [];
+foreach ($conn->query('SELECT id_categorie, nom FROM categorie WHERE niveau = 1 ORDER BY id_categorie') as $c) {
+    $id = (int) $c['id_categorie'];
+    $nb = $facettes['categories'][$id] ?? 0;
+    if ($nb > 0 || in_array($id, $criteres['categories'], true)) {
+        $types[] = ['id_categorie' => $id, 'nom' => $c['nom'], 'nb' => $nb];
+    }
+}
 
 $noms_categories = [];
 $niveaux_categories = [];
@@ -82,7 +81,16 @@ foreach ($conn->query('SELECT id_categorie, nom, niveau FROM categorie') as $c) 
     $niveaux_categories[(int) $c['id_categorie']] = (int) $c['niveau'];
 }
 
-$tailles = $conn->query('SELECT libelle FROM taille ORDER BY id_taille')->fetchAll(PDO::FETCH_COLUMN);
+$tailles = [];
+foreach ($conn->query('SELECT libelle FROM taille ORDER BY id_taille') as $t) {
+    $libelle = (string) $t['libelle'];
+    $nb = $facettes['tailles'][$libelle] ?? 0;
+    if ($nb > 0 || in_array($libelle, $criteres['tailles'], true)) {
+        $tailles[] = ['libelle' => $libelle, 'nb' => $nb];
+    }
+}
+
+$prix_plafond = (int) $facettes['prix_max'];
 
 $tris = [
     'pertinence' => 'Notre sélection',
@@ -296,8 +304,8 @@ include 'includes/header.php';
           <fieldset>
             <legend>Prix</legend>
             <?php
-            $cur_min = $criteres['prix_min'] !== null ? max(0, min(150, (int) round($criteres['prix_min']))) : 0;
-            $cur_max = $criteres['prix_max'] !== null ? max(0, min(150, (int) round($criteres['prix_max']))) : 150;
+            $cur_min = $criteres['prix_min'] !== null ? max(0, min($prix_plafond, (int) round($criteres['prix_min']))) : 0;
+            $cur_max = $criteres['prix_max'] !== null ? max(0, min($prix_plafond, (int) round($criteres['prix_max']))) : $prix_plafond;
             if ($cur_min > $cur_max) {
                 [$cur_min, $cur_max] = [$cur_max, $cur_min];
             }
@@ -305,19 +313,19 @@ include 'includes/header.php';
             <div class="price-slider">
               <div class="range-double">
                 <span class="range-piste" aria-hidden="true">
-                  <span class="range-actif" style="left: <?= round($cur_min / 150 * 100, 2) ?>%; right: <?= round(100 - $cur_max / 150 * 100, 2) ?>%"></span>
+                  <span class="range-actif" style="left: <?= round($cur_min / $prix_plafond * 100, 2) ?>%; right: <?= round(100 - $cur_max / $prix_plafond * 100, 2) ?>%"></span>
                 </span>
-                <input type="range" name="prix_min" min="0" max="150" step="1"
+                <input type="range" name="prix_min" min="0" max="<?= $prix_plafond ?>" step="1"
                        value="<?= $cur_min ?>" aria-label="Prix minimum">
-                <input type="range" name="prix_max" min="0" max="150" step="1"
+                <input type="range" name="prix_max" min="0" max="<?= $prix_plafond ?>" step="1"
                        value="<?= $cur_max ?>" aria-label="Prix maximum">
               </div>
               <div class="price-champs">
                 <label class="price-champ"><span class="sr-only">Prix minimum</span>
-                  <input type="number" name="prix_min" min="0" max="150" step="1"
+                  <input type="number" name="prix_min" min="0" max="<?= $prix_plafond ?>" step="1"
                          value="<?= $cur_min ?>" disabled> <span aria-hidden="true">€</span></label>
                 <label class="price-champ"><span class="sr-only">Prix maximum</span>
-                  <input type="number" name="prix_max" min="0" max="150" step="1"
+                  <input type="number" name="prix_max" min="0" max="<?= $prix_plafond ?>" step="1"
                          value="<?= $cur_max ?>" disabled> <span aria-hidden="true">€</span></label>
               </div>
             </div>
@@ -328,9 +336,9 @@ include 'includes/header.php';
             <div class="sizes">
               <?php foreach ($tailles as $t): ?>
                 <label class="size">
-                  <input type="checkbox" name="taille[]" value="<?= e($t) ?>"
-                         <?= in_array($t, $criteres['tailles'], true) ? 'checked' : '' ?>>
-                  <span><?= e($t) ?></span>
+                  <input type="checkbox" name="taille[]" value="<?= e($t['libelle']) ?>"
+                         <?= in_array($t['libelle'], $criteres['tailles'], true) ? 'checked' : '' ?>>
+                  <span><?= e($t['libelle']) ?> <small>(<?= (int) $t['nb'] ?>)</small></span>
                 </label>
               <?php endforeach; ?>
             </div>
@@ -343,10 +351,13 @@ include 'includes/header.php';
               <span>Toutes les notes</span>
             </label>
             <?php for ($n = 4; $n >= 1; $n--): ?>
-              <label class="note">
-                <input type="radio" name="note_min" value="<?= $n ?>" <?= $criteres['note_min'] === $n ? 'checked' : '' ?>>
-                <span><span class="etoiles" aria-hidden="true"><?= str_repeat('★', $n) . str_repeat('☆', 5 - $n) ?></span> <?= $n ?> et plus</span>
-              </label>
+              <?php $nb_note = $facettes['notes'][$n] ?? 0; ?>
+              <?php if ($nb_note > 0 || $criteres['note_min'] === $n): ?>
+                <label class="note">
+                  <input type="radio" name="note_min" value="<?= $n ?>" <?= $criteres['note_min'] === $n ? 'checked' : '' ?>>
+                  <span><span class="etoiles" aria-hidden="true"><?= str_repeat('★', $n) . str_repeat('☆', 5 - $n) ?></span> <?= $n ?> et plus <small>(<?= $nb_note ?>)</small></span>
+                </label>
+              <?php endif; ?>
             <?php endfor; ?>
           </fieldset>
 

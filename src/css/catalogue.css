@@ -344,6 +344,17 @@
     letter-spacing: 2px;
 }
 
+.size small,
+.note small {
+    font-size: 0.7em;
+    color: var(--muted);
+}
+
+.note input:checked+span small,
+.size input:checked+span small {
+    color: inherit;
+}
+
 .note input:checked+span {
     background: var(--accent);
     border-color: var(--accent);
@@ -373,8 +384,10 @@
 }
 
 .size span {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     min-width: 38px;
     height: 32px;
     padding: 0 8px;

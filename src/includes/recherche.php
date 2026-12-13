@@ -153,7 +153,7 @@ function criteres_depuis_get(array $get): array
     ];
 }
 
-function construire_requete(array $c, string $mode): array
+function construire_requete(array $c, string $mode, ?string $exclure = null): array
 {
     $w = new Liaison('w');
     $s = new Liaison('s');
@@ -194,14 +194,14 @@ function construire_requete(array $c, string $mode): array
         $score   = implode(' + ', $points);
     }
 
-    if (!empty($c['categories'])) {   
+    if ($exclure !== 'categories' && !empty($c['categories'])) {
         $cte = 'WITH RECURSIVE arbre (id_categorie) AS ('
              . 'SELECT id_categorie FROM categorie WHERE id_categorie IN (' . $w->liste($c['categories']) . ') '
              . 'UNION ALL '
              . 'SELECT f.id_categorie FROM categorie f JOIN arbre a ON f.id_categorie_parent = a.id_categorie) ';
         $where[] = 'p.id_categorie IN (SELECT id_categorie FROM arbre)';
     }
-    if (!empty($c['licences'])) {
+    if ($exclure !== 'licences' && !empty($c['licences'])) {
         $where[] = 'EXISTS (SELECT 1 FROM produit_licence fl WHERE fl.id_produit = p.id_produit'
                  . ' AND fl.id_licence IN (' . $w->liste($c['licences']) . '))';
     }
@@ -212,15 +212,15 @@ function construire_requete(array $c, string $mode): array
         $where[] = 'EXISTS (SELECT 1 FROM produit_regroupement fr WHERE fr.id_produit = p.id_produit'
                  . ' AND fr.id_regroupement IN (' . $w->liste($c['regroupements']) . '))';
     }
-    if (($c['prix_min'] ?? null) !== null) {
+    if ($exclure !== 'prix' && ($c['prix_min'] ?? null) !== null) {
         $where[] = $prix . ' >= ' . $w->lier($c['prix_min']);
     }
-    if (($c['prix_max'] ?? null) !== null) {
+    if ($exclure !== 'prix' && ($c['prix_max'] ?? null) !== null) {
         $where[] = $prix . ' <= ' . $w->lier($c['prix_max']);
     }
 
     $variante = [];
-    if (!empty($c['tailles'])) {
+    if ($exclure !== 'tailles' && !empty($c['tailles'])) {
         $variante[] = 't.libelle IN (' . $w->liste($c['tailles']) . ')';
     }
     if (!empty($c['coloris'])) {
@@ -236,7 +236,7 @@ function construire_requete(array $c, string $mode): array
                  . ' JOIN stock s ON s.id_variante = v.id_variante'
                  . ' WHERE v.id_produit = p.id_produit AND ' . implode(' AND ', $variante) . ')';
     }
-    if (($c['note_min'] ?? null) !== null) {
+    if ($exclure !== 'note' && ($c['note_min'] ?? null) !== null) {
         $where[] = '(SELECT AVG(a.note) FROM avis a WHERE a.id_produit = p.id_produit) >= ' . $w->lier($c['note_min']);
     }
 
@@ -337,4 +337,105 @@ function rechercher_produits(PDO $pdo, array $criteres, int $page = 1, int $par_
         }
     }
     return $resultat;
+}
+
+function ids_produits(PDO $pdo, array $criteres, string $mode = 'ET'): array
+{
+    $r = construire_requete($criteres, $mode);
+    $st = $pdo->prepare($r['cte'] . 'SELECT p.id_produit' . $r['from']);
+    $st->execute($r['params_where']);
+    return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+}
+
+function compter_facettes(PDO $pdo, array $criteres): array
+{
+    $sans = static function (string $cle) use ($criteres): array {
+        $copie = $criteres;
+        unset($copie[$cle]);
+        return $copie;
+    };
+
+    $liste = static function (array $valeurs): string {
+        return $valeurs === [] ? 'NULL' : implode(',', $valeurs);
+    };
+
+    $ids_licences   = ids_produits($pdo, $sans('licences'));
+    $ids_categories = ids_produits($pdo, $sans('categories'));
+    $ids_tailles    = ids_produits($pdo, $sans('tailles'));
+    $ids_notes      = ids_produits($pdo, $sans('note_min'));
+
+    $licences = [];
+    if ($ids_licences !== []) {
+        $st = $pdo->query('SELECT id_licence, COUNT(*) AS nb FROM produit_licence'
+                        . ' WHERE id_produit IN (' . $liste($ids_licences) . ') GROUP BY id_licence');
+        foreach ($st as $ligne) {
+            $licences[(int) $ligne['id_licence']] = (int) $ligne['nb'];
+        }
+    }
+
+    $tailles = [];
+    if ($ids_tailles !== []) {
+        $sql = 'SELECT t.libelle, COUNT(DISTINCT v.id_produit) AS nb'
+             . ' FROM variante_produit v'
+             . ' JOIN taille t ON t.id_taille = v.id_taille'
+             . ' JOIN stock s ON s.id_variante = v.id_variante'
+             . ' WHERE v.id_produit IN (' . $liste($ids_tailles) . ')';
+        if (!empty($criteres['en_stock'])) {
+            $sql .= ' AND s.quantite_actuelle > 0';
+        }
+        $sql .= ' GROUP BY t.libelle';
+        foreach ($pdo->query($sql) as $ligne) {
+            $tailles[(string) $ligne['libelle']] = (int) $ligne['nb'];
+        }
+    }
+
+    $parents = [];
+    $racines = [];
+    foreach ($pdo->query('SELECT id_categorie, id_categorie_parent, niveau FROM categorie') as $categorie) {
+        $id = (int) $categorie['id_categorie'];
+        $parents[$id] = $categorie['id_categorie_parent'] !== null ? (int) $categorie['id_categorie_parent'] : null;
+        if ((int) $categorie['niveau'] === 1) {
+            $racines[$id] = true;
+        }
+    }
+    $categories = array_fill_keys(array_keys($racines), 0);
+    if ($ids_categories !== []) {
+        $st = $pdo->query('SELECT id_produit, id_categorie FROM produit'
+                        . ' WHERE id_produit IN (' . $liste($ids_categories) . ')');
+        foreach ($st as $ligne) {
+            $id = (int) $ligne['id_categorie'];
+            while (!isset($racines[$id]) && ($parents[$id] ?? null) !== null) {
+                $id = $parents[$id];
+            }
+            if (isset($racines[$id])) {
+                $categories[$id]++;
+            }
+        }
+    }
+
+    $notes = [1 => 0, 2 => 0, 3 => 0, 4 => 0];
+    if ($ids_notes !== []) {
+        $st = $pdo->query('SELECT id_produit, AVG(note) AS moyenne FROM avis'
+                        . ' WHERE id_produit IN (' . $liste($ids_notes) . ') GROUP BY id_produit');
+        foreach ($st as $ligne) {
+            $moyenne = (float) $ligne['moyenne'];
+            foreach ([1, 2, 3, 4] as $seuil) {
+                if ($moyenne >= $seuil) {
+                    $notes[$seuil]++;
+                }
+            }
+        }
+    }
+
+    $prix = $pdo->query('SELECT MAX(COALESCE(prix_solde, prix_ttc)) AS maximum'
+                      . ' FROM produit WHERE actif = 1')->fetch();
+    $plafond = max(10, (int) (ceil(((float) $prix['maximum']) / 10) * 10));
+
+    return [
+        'licences'   => $licences,
+        'categories' => $categories,
+        'tailles'    => $tailles,
+        'notes'      => $notes,
+        'prix_max'   => $plafond,
+    ];
 }
