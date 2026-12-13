@@ -1,259 +1,142 @@
 <?php
-declare(strict_types=1);
+require_once 'connect.inc.php';
 
-$titre_page  = 'Catalogue – Imaginaire';
-$page_active = 'catalogue';
+$q = $_GET['q'] ?? '';
+$licence = $_GET['licence'] ?? '';
+$note_min = $_GET['note_min'] ?? '';
+$tri = $_GET['tri'] ?? '';
 
-$total_produits = 345;
-$page_courante  = 1;
-$par_page       = 12;
-$nb_pages       = 13;
+$licences = $conn->query('SELECT nom FROM licence ORDER BY nom')->fetchAll();
 
-$categories = [ 
-    'tout'        => 'Tout explorer',
-    'vetements'   => 'Vêtements',
-    'figurines'   => 'Figurines',
-    'accessoires' => 'Accessoires',
-    'peluches'    => 'Peluches',
-];
-$categorie_active = $_GET['categorie'] ?? 'tout';
-if (!isset($categories[$categorie_active])) {
-    $categorie_active = 'tout';
+$sql = "SELECT p.id_produit, p.nom, p.prix_ttc, p.prix_solde,
+               GROUP_CONCAT(DISTINCT l.nom SEPARATOR ', ') AS licences,
+               ROUND(AVG(a.note), 1) AS note,
+               MIN(i.url) AS image
+        FROM produit p
+        LEFT JOIN produit_licence pl ON pl.id_produit = p.id_produit
+        LEFT JOIN licence l ON l.id_licence = pl.id_licence
+        LEFT JOIN avis a ON a.id_produit = p.id_produit
+        LEFT JOIN image_produit i ON i.id_produit = p.id_produit AND i.ordre = 1
+        WHERE p.actif = 1";
+$params = [];
+
+if ($q != '') {
+    $sql .= " AND p.nom LIKE ?";
+    $params[] = '%' . $q . '%';
 }
 
-$licences = [
-    'super-mario'    => ['Super Mario', 31],
-    'zelda'          => ['The Legend of Zelda', 28],
-    'pokemon'        => ['Pokémon', 23],
-    'lego'           => ['Lego', 9],
-    'sonic'          => ['Sonic the Hedgehog', 3],
-    'final-fantasy'  => ['Final Fantasy', 2],
-];
-$types = [
-    'vetements'   => ['Vêtements', 14],
-    'figurines'   => ['Figurines', 36],
-    'accessoires' => ['Accessoires', 18],
-    'peluches'    => ['Peluches', 8],
-];
-$tailles = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-
-$tris = [
-    'selection'  => 'Notre sélection',
-    'prix-asc'   => 'Prix croissant',
-    'prix-desc'  => 'Prix décroissant',
-    'nouveautes' => 'Nouveautés',
-    'notes'      => 'Mieux notés',
-];
-
-$produits = [
-    ['id' => 1,  'nom' => 'LEGO Luigi',                          'licence' => 'Super Mario',         'prix' => 35.90, 'image' => 'lego-luigi.jpg',      'badge' => 'Coup de cœur'],
-    ['id' => 2,  'nom' => 'FUNKO Figurine POP Pikachu',          'licence' => 'Pokémon',             'prix' => 19.90, 'image' => 'funko-pikachu.jpg',   'badge' => 'Best-seller'],
-    ['id' => 3,  'nom' => 'Décoration Sapin – Loot Llama Fortnite', 'licence' => 'Fortnite',         'prix' => 24.90, 'image' => 'llama-fortnite.jpg',  'badge' => ''],
-    ['id' => 4,  'nom' => 'Figurine Geralt de Riv',              'licence' => 'The Witcher',         'prix' => 79.90, 'image' => 'geralt.jpg',          'badge' => 'Nouveau'],
-    ['id' => 5,  'nom' => 'T-Shirt Super Mario',                 'licence' => 'Super Mario',         'prix' => 24.90, 'image' => 'tshirt-mario.jpg',    'badge' => ''],
-    ['id' => 6,  'nom' => 'Peluche Salamèche – 25 cm',           'licence' => 'Pokémon',             'prix' => 24.90, 'image' => 'peluche-salameche.jpg', 'badge' => ''],
-    ['id' => 7,  'nom' => 'Figurine Amiibo Samus',               'licence' => 'Metroid',             'prix' => 25.90, 'image' => 'amiibo-samus.jpg',    'badge' => ''],
-    ['id' => 8,  'nom' => 'Masque de Majora',                    'licence' => 'The Legend of Zelda', 'prix' => 29.90, 'image' => 'masque-majora.jpg',   'badge' => ''],
-    ['id' => 9,  'nom' => 'Figurine Amiibo – Super Smash Bros. Mario', 'licence' => 'Super Mario',   'prix' => 14.90, 'image' => 'amiibo-mario.avif',    'badge' => ''],
-    ['id' => 10, 'nom' => 'Figurine Amiibo – Link Cartoon',      'licence' => 'The Legend of Zelda', 'prix' => 14.90, 'image' => 'amiibo-link.avif',     'badge' => ''],
-    ['id' => 11, 'nom' => 'Figurine Sonic – 10 cm',              'licence' => 'Sonic the Hedgehog',  'prix' => 9.80,  'image' => 'sonic.webp',           'badge' => ''],
-    ['id' => 12, 'nom' => 'Mug LEGO – Céramique',                'licence' => 'LEGO',                'prix' => 19.90, 'image' => 'mug-lego.png',        'badge' => ''],
-];
-
-$filtre_envoye     = isset($_GET['filtrer']);
-$licences_choisies = (array) ($_GET['licence'] ?? []);
-$types_choisis     = (array) ($_GET['type'] ?? []);
-$tailles_choisies  = (array) ($_GET['taille'] ?? []);
-$prix_min          = (int) ($_GET['prix_min'] ?? 0);
-$prix_max          = (int) ($_GET['prix_max'] ?? 150);
-$en_stock          = !$filtre_envoye || isset($_GET['en_stock']);
-$tri               = $_GET['tri'] ?? 'selection';
-if (!isset($tris[$tri])) {
-    $tri = 'selection';
+if ($licence != '') {
+    $sql .= " AND l.nom LIKE ?";
+    $params[] = '%' . str_replace('-', ' ', $licence) . '%';
 }
 
-function e(string $texte): string
-{
-    return htmlspecialchars($texte, ENT_QUOTES, 'UTF-8');
+$sql .= " GROUP BY p.id_produit";
+
+if ($note_min != '') {
+    $sql .= " HAVING note >= ?";
+    $params[] = (int) $note_min;
 }
 
-function prix(float $montant): string
-{
-    return number_format($montant, 2, ',', ' ') . ' €';
+if ($tri == 'prix-asc') {
+    $sql .= " ORDER BY p.prix_ttc ASC";
+} elseif ($tri == 'prix-desc') {
+    $sql .= " ORDER BY p.prix_ttc DESC";
+} elseif ($tri == 'notes') {
+    $sql .= " ORDER BY note DESC";
+} else {
+    $sql .= " ORDER BY p.nom";
 }
 
-function url_catalogue(array $params): string
-{
-    return 'catalogue.php' . ($params ? '?' . http_build_query($params) : '');
-}
+$stmt = $conn->prepare($sql);
+$stmt->execute($params);
+$produits = $stmt->fetchAll();
 
-$premier = ($page_courante - 1) * $par_page + 1;
-$dernier = min($page_courante * $par_page, $total_produits);
-
-include("includes/header.php")
+include 'includes/header.php';
 ?>
 <link rel="stylesheet" href="css/catalogue.css">
 
 <main id="contenu" class="wrap catalogue">
 
-  <!-- Fil d'Ariane et titre -->
-  <nav class="breadcrumb label" aria-label="Fil d’Ariane">
-    <a href="index.php">Accueil</a> <span aria-hidden="true">/</span> <span aria-current="page">Catalogue</span>
-  </nav>
-
   <div class="page-head">
-    <h1>Votre prochain coup de cœur.</h1>
-    <p class="label"><?= $total_produits ?> produits</p>
+    <h1>Catalogue</h1>
+    <p class="label"><?= count($produits) ?> produit(s)</p>
   </div>
-
-  <!-- Onglets de catégories -->
-  <nav class="tabs" aria-label="Catégories">
-    <?php foreach ($categories as $slug => $libelle): ?>
-      <a href="<?= e(url_catalogue($slug === 'tout' ? [] : ['categorie' => $slug])) ?>"
-         class="tab<?= $slug === $categorie_active ? ' is-active' : '' ?>"
-         <?= $slug === $categorie_active ? 'aria-current="page"' : '' ?>><?= e($libelle) ?></a>
-    <?php endforeach; ?>
-  </nav>
 
   <div class="catalogue-layout">
 
-    <!-- ===== Filtres ===== -->
     <aside class="filters">
-      <details class="filters-wrap" open>
-        <summary>Filtres</summary>
+      <form method="get" action="catalogue.php">
+        <input type="hidden" name="q" value="<?= htmlspecialchars($q) ?>">
 
-        <form id="filtres" method="get" action="catalogue.php">
-          <input type="hidden" name="filtrer" value="1">
-          <?php if ($categorie_active !== 'tout'): ?>
-            <input type="hidden" name="categorie" value="<?= e($categorie_active) ?>">
-          <?php endif; ?>
-
-          <div class="filters-head">
-            <h2>Filtres</h2>
-            <a class="reset" href="catalogue.php">Réinitialiser</a>
-          </div>
-
-          <fieldset>
-            <legend>Licence</legend>
-            <?php foreach ($licences as $slug => [$libelle, $nb]): ?>
-              <label class="check">
-                <input type="checkbox" name="licence[]" value="<?= e($slug) ?>"
-                       <?= in_array($slug, $licences_choisies, true) ? 'checked' : '' ?>>
-                <span><?= e($libelle) ?></span> <small>(<?= $nb ?>)</small>
-              </label>
-            <?php endforeach; ?>
-            <a class="see-more" href="#">▾ Voir plus</a>
-          </fieldset>
-
-          <fieldset>
-            <legend>Type de produit</legend>
-            <?php foreach ($types as $slug => [$libelle, $nb]): ?>
-              <label class="check">
-                <input type="checkbox" name="type[]" value="<?= e($slug) ?>"
-                       <?= in_array($slug, $types_choisis, true) ? 'checked' : '' ?>>
-                <span><?= e($libelle) ?></span> <small>(<?= $nb ?>)</small>
-              </label>
-            <?php endforeach; ?>
-          </fieldset>
-
-          <fieldset>
-            <legend>Prix</legend>
-            <div class="price-range">
-              <label><span class="sr-only">Prix minimum</span>
-                <input type="number" name="prix_min" min="0" max="150" step="1" value="<?= $prix_min ?>"> €</label>
-              <span aria-hidden="true">–</span>
-              <label><span class="sr-only">Prix maximum</span>
-                <input type="number" name="prix_max" min="0" max="150" step="1" value="<?= $prix_max ?>"> €</label>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Taille</legend>
-            <div class="sizes">
-              <?php foreach ($tailles as $t): ?>
-                <label class="size">
-                  <input type="checkbox" name="taille[]" value="<?= e($t) ?>"
-                         <?= in_array($t, $tailles_choisies, true) ? 'checked' : '' ?>>
-                  <span><?= e($t) ?></span>
-                </label>
-              <?php endforeach; ?>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Disponibilité</legend>
-            <label class="check">
-              <input type="checkbox" name="en_stock" value="1" <?= $en_stock ? 'checked' : '' ?>>
-              <span>En stock uniquement</span>
-            </label>
-          </fieldset>
-
-          <button class="btn-apply" type="submit">Appliquer les filtres</button>
-        </form>
-
-        <div class="help-box">
-          <p class="help-title">Besoin d’un coup de main ?</p>
-          <p>Notre équipe conseille aussi les classiques. <a href="contact.php">Écrivez-nous ↗</a></p>
-        </div>
-      </details>
-    </aside>
-
-    <!-- ===== Résultats ===== -->
-    <section class="results" aria-label="Résultats">
-
-      <div class="toolbar">
-        <div class="chips">
-          <?php if ($en_stock): ?>
-            <a class="chip" href="<?= e(url_catalogue(['filtrer' => 1])) ?>"
-               aria-label="Retirer le filtre En stock">En stock <span aria-hidden="true">×</span></a>
-          <?php endif; ?>
-        </div>
-        <div class="sort">
-          <label for="tri" class="sr-only">Trier par</label>
-          <select id="tri" name="tri" form="filtres" onchange="this.form.submit()">
-            <?php foreach ($tris as $valeur => $libelle): ?>
-              <option value="<?= e($valeur) ?>" <?= $valeur === $tri ? 'selected' : '' ?>>Trier par : <?= e($libelle) ?></option>
+        <fieldset>
+          <legend><label for="licence">Licence</label></legend>
+          <select id="licence" name="licence">
+            <option value="">Toutes les licences</option>
+            <?php foreach ($licences as $l): ?>
+              <option value="<?= htmlspecialchars($l['nom']) ?>" <?= $licence == $l['nom'] ? 'selected' : '' ?>><?= htmlspecialchars($l['nom']) ?></option>
             <?php endforeach; ?>
           </select>
-        </div>
-      </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><label for="note_min">Note des acheteurs</label></legend>
+          <select id="note_min" name="note_min">
+            <option value="">Toutes les notes</option>
+            <?php for ($n = 4; $n >= 1; $n--): ?>
+              <option value="<?= $n ?>" <?= $note_min == $n ? 'selected' : '' ?>><?= $n ?> ★ et plus</option>
+            <?php endfor; ?>
+          </select>
+        </fieldset>
+
+        <fieldset>
+          <legend><label for="tri">Trier par</label></legend>
+          <select id="tri" name="tri">
+            <option value="">Nom</option>
+            <option value="prix-asc" <?= $tri == 'prix-asc' ? 'selected' : '' ?>>Prix croissant</option>
+            <option value="prix-desc" <?= $tri == 'prix-desc' ? 'selected' : '' ?>>Prix décroissant</option>
+            <option value="notes" <?= $tri == 'notes' ? 'selected' : '' ?>>Mieux notés</option>
+          </select>
+        </fieldset>
+
+        <button class="btn-apply" type="submit">Appliquer</button>
+        <a class="reset" href="catalogue.php">Réinitialiser</a>
+      </form>
+    </aside>
+
+    <section class="results">
+
+      <?php if (count($produits) == 0): ?>
+        <p class="muted">Aucun produit ne correspond à ces critères.</p>
+      <?php endif; ?>
 
       <div class="products products-3">
         <?php foreach ($produits as $p): ?>
           <article class="product">
-            <?php if ($p['badge'] !== ''): ?>
-              <span class="badge"><?= e($p['badge']) ?></span>
+            <a href="produit.php?id=<?= $p['id_produit'] ?>">
+              <?php if ($p['image']): ?>
+                <img src="assets/<?= htmlspecialchars($p['image']) ?>" width="400" height="400" alt="<?= htmlspecialchars($p['nom']) ?>">
+              <?php endif; ?>
+            </a>
+            <p class="product-licence"><?= htmlspecialchars($p['licences'] ?? '') ?></p>
+            <h3><a href="produit.php?id=<?= $p['id_produit'] ?>"><?= htmlspecialchars($p['nom']) ?></a></h3>
+            <?php if ($p['note']): ?>
+              <p class="small"><?= $p['note'] ?>/5 ★</p>
+            <?php else: ?>
+              <p class="small muted">Pas encore d'avis</p>
             <?php endif; ?>
-            <button class="wish" type="button" aria-label="Ajouter <?= e($p['nom']) ?> à ma liste de souhaits">♡</button>
-            <img src="assets/<?= e($p['image']) ?>" width="400" height="400" loading="lazy" alt="<?= e($p['nom']) ?>">
-            <p class="product-licence"><?= e($p['licence']) ?></p>
-            <h3><a href="produit.php?id=<?= (int) $p['id'] ?>"><?= e($p['nom']) ?></a></h3>
-            <p class="price"><?= prix($p['prix']) ?></p>
+            <p class="price">
+              <?php if ($p['prix_solde']): ?>
+                <del><?= $p['prix_ttc'] ?> €</del> <?= $p['prix_solde'] ?> €
+              <?php else: ?>
+                <?= $p['prix_ttc'] ?> €
+              <?php endif; ?>
+            </p>
           </article>
         <?php endforeach; ?>
-      </div>
-
-      <!-- Pagination -->
-      <div class="pagination-bar">
-        <p class="label"><?= $premier ?>–<?= $dernier ?> sur <?= $total_produits ?> produits</p>
-        <nav aria-label="Pagination">
-          <ul class="pagination">
-            <?php foreach ([1, 2, 3] as $n): ?>
-              <li><a href="<?= e(url_catalogue(['page' => $n])) ?>"
-                     class="<?= $n === $page_courante ? 'is-current' : '' ?>"
-                     <?= $n === $page_courante ? 'aria-current="page"' : '' ?>><?= $n ?></a></li>
-            <?php endforeach; ?>
-            <li><span aria-hidden="true">…</span></li>
-            <li><a href="<?= e(url_catalogue(['page' => $nb_pages])) ?>"><?= $nb_pages ?></a></li>
-            <li><a href="<?= e(url_catalogue(['page' => $page_courante + 1])) ?>" aria-label="Page suivante">→</a></li>
-          </ul>
-        </nav>
       </div>
 
     </section>
   </div>
 </main>
 
-<?php
-    include("includes/footer.php")
-?>
+<?php include 'includes/footer.php'; ?>
