@@ -61,7 +61,7 @@ $licences = $conn->query(
             (SELECT COUNT(*) FROM produit_licence pl JOIN produit p ON p.id_produit = pl.id_produit
               WHERE pl.id_licence = l.id_licence AND p.actif = 1) AS nb
        FROM licence l
-      ORDER BY l.nom'
+      ORDER BY nb DESC, l.nom'
 )->fetchAll(PDO::FETCH_ASSOC);
 $noms_licences = array_column($licences, 'nom', 'id_licence');
 
@@ -81,14 +81,16 @@ $types = $conn->query(
 )->fetchAll(PDO::FETCH_ASSOC);
 
 $noms_categories = [];
-foreach ($conn->query('SELECT id_categorie, nom FROM categorie') as $c) {
+$niveaux_categories = [];
+foreach ($conn->query('SELECT id_categorie, nom, niveau FROM categorie') as $c) {
     $noms_categories[(int) $c['id_categorie']] = $c['nom'];
+    $niveaux_categories[(int) $c['id_categorie']] = (int) $c['niveau'];
 }
 
 $tailles = $conn->query('SELECT libelle FROM taille ORDER BY id_taille')->fetchAll(PDO::FETCH_COLUMN);
 
 $tris = [
-    'pertinence' => 'Pertinence',
+    'pertinence' => 'Notre sélection',
     'prix-asc'   => 'Prix croissant',
     'prix-desc'  => 'Prix décroissant',
     'nouveautes' => 'Nouveautés',
@@ -96,13 +98,53 @@ $tris = [
 ];
 $tri_actif = isset($tris[$criteres['tri']]) ? $criteres['tri'] : 'pertinence';
 
-/* Onglet actif : « Tout explorer » sans catégorie, sinon l'unique catégorie de niveau 1 choisie. */
-$ids_niveau1  = array_map(fn($t) => (int) $t['id_categorie'], $types);
-$onglet_actif = null;
+/* Onglets de la capture : cinq entrées, « Tout explorer » sans catégorie. */
+$onglets = [
+    ['id' => null, 'nom' => 'Tout explorer'],
+    ['id' => 17,   'nom' => 'Vêtements'],
+    ['id' => 1,    'nom' => 'Figurines'],
+    ['id' => 16,   'nom' => 'Accessoires'],
+    ['id' => 41,   'nom' => 'Peluches'],
+];
+
+/* Descendants de chaque onglet : un onglet reste actif quand une
+   sous-catégorie (ex. Tee-shirts) est sélectionnée. */
+$ids_onglets = array_values(array_filter(array_column($onglets, 'id')));
+$st = $conn->prepare(
+    'WITH RECURSIVE arbre AS (
+        SELECT id_categorie AS racine, id_categorie FROM categorie
+         WHERE id_categorie IN (' . implode(',', array_fill(0, count($ids_onglets), '?')) . ')
+        UNION ALL
+        SELECT a.racine, f.id_categorie FROM categorie f JOIN arbre a ON f.id_categorie_parent = a.id_categorie
+     )
+     SELECT racine, id_categorie FROM arbre'
+);
+$st->execute($ids_onglets);
+$descendants = [];
+foreach ($st as $d) {
+    $descendants[(int) $d['racine']][] = (int) $d['id_categorie'];
+}
+
+/* Onglet actif : le plus proche (le plus profond) parmi ceux qui contiennent
+   la catégorie sélectionnée — Tee-shirts (18) active Vêtements, pas Accessoires. */
+$onglets_actifs = array_fill(0, count($onglets), false);
 if ($criteres['categories'] === []) {
-    $onglet_actif = 'tout';
-} elseif (count($criteres['categories']) === 1 && in_array($criteres['categories'][0], $ids_niveau1, true)) {
-    $onglet_actif = $criteres['categories'][0];
+    $onglets_actifs[0] = true;
+}
+foreach ($criteres['categories'] as $selection) {
+    $elu  = null;
+    $prof = -1;
+    foreach ($onglets as $i => $o) {
+        if ($o['id'] !== null
+            && in_array($selection, $descendants[$o['id']] ?? [], true)
+            && ($niveaux_categories[$o['id']] ?? 0) > $prof) {
+            $prof = $niveaux_categories[$o['id']] ?? 0;
+            $elu  = $i;
+        }
+    }
+    if ($elu !== null) {
+        $onglets_actifs[$elu] = true;
+    }
 }
 
 /* ----- Puces des filtres actifs, avec lien de retrait ----- */
@@ -202,14 +244,11 @@ include 'includes/header.php';
 
   <!-- Onglets de catégories -->
   <nav class="tabs" aria-label="Catégories">
-    <a href="<?= e(url_get(['type' => null])) ?>"
-       class="tab<?= $onglet_actif === 'tout' ? ' is-active' : '' ?>"
-       <?= $onglet_actif === 'tout' ? 'aria-current="page"' : '' ?>>Tout explorer</a>
-    <?php foreach ($types as $t): ?>
-      <?php $id = (int) $t['id_categorie']; ?>
-      <a href="<?= e(url_get(['type' => [$id]])) ?>"
-         class="tab<?= $onglet_actif === $id ? ' is-active' : '' ?>"
-         <?= $onglet_actif === $id ? 'aria-current="page"' : '' ?>><?= e($t['nom']) ?></a>
+    <?php foreach ($onglets as $i => $o): ?>
+      <?php $actif = $onglets_actifs[$i]; ?>
+      <a href="<?= e(url_get(['type' => $o['id'] === null ? null : [$o['id']]])) ?>"
+         class="tab<?= $actif ? ' is-active' : '' ?>"
+         <?= $actif ? 'aria-current="page"' : '' ?>><?= e($o['nom']) ?></a>
     <?php endforeach; ?>
   </nav>
 
@@ -232,13 +271,32 @@ include 'includes/header.php';
 
           <fieldset>
             <legend>Licence</legend>
-            <?php foreach ($licences as $l): ?>
+            <?php foreach (array_slice($licences, 0, 6) as $l): ?>
               <label class="check">
                 <input type="checkbox" name="licence[]" value="<?= (int) $l['id_licence'] ?>"
                        <?= in_array((int) $l['id_licence'], $criteres['licences'], true) ? 'checked' : '' ?>>
                 <span><?= e($l['nom']) ?></span> <small>(<?= (int) $l['nb'] ?>)</small>
               </label>
             <?php endforeach; ?>
+            <?php if (count($licences) > 6): ?>
+              <?php
+              $licences_cachees = array_slice($licences, 6);
+              $voir_plus_ouvert = array_intersect(
+                  $criteres['licences'],
+                  array_map(fn($l) => (int) $l['id_licence'], $licences_cachees)
+              ) !== [];
+              ?>
+              <details class="voir-plus"<?= $voir_plus_ouvert ? ' open' : '' ?>>
+                <summary>▾ Voir plus</summary>
+                <?php foreach ($licences_cachees as $l): ?>
+                  <label class="check">
+                    <input type="checkbox" name="licence[]" value="<?= (int) $l['id_licence'] ?>"
+                           <?= in_array((int) $l['id_licence'], $criteres['licences'], true) ? 'checked' : '' ?>>
+                    <span><?= e($l['nom']) ?></span> <small>(<?= (int) $l['nb'] ?>)</small>
+                  </label>
+                <?php endforeach; ?>
+              </details>
+            <?php endif; ?>
           </fieldset>
 
           <fieldset>
@@ -254,14 +312,33 @@ include 'includes/header.php';
 
           <fieldset>
             <legend>Prix</legend>
-            <div class="price-range">
-              <label><span class="sr-only">Prix minimum</span>
-                <input type="number" name="prix_min" min="0" step="0.01"
-                       value="<?= $criteres['prix_min'] !== null ? e((string) $criteres['prix_min']) : '' ?>"> €</label>
-              <span aria-hidden="true">–</span>
-              <label><span class="sr-only">Prix maximum</span>
-                <input type="number" name="prix_max" min="0" step="0.01"
-                       value="<?= $criteres['prix_max'] !== null ? e((string) $criteres['prix_max']) : '' ?>"> €</label>
+            <?php
+            $cur_min = $criteres['prix_min'] !== null ? max(0, min(150, (int) round($criteres['prix_min']))) : 0;
+            $cur_max = $criteres['prix_max'] !== null ? max(0, min(150, (int) round($criteres['prix_max']))) : 150;
+            if ($cur_min > $cur_max) {
+                [$cur_min, $cur_max] = [$cur_max, $cur_min];
+            }
+            ?>
+            <div class="price-slider">
+              <div class="range-double">
+                <span class="range-piste" aria-hidden="true">
+                  <span class="range-actif" style="left: <?= round($cur_min / 150 * 100, 2) ?>%; right: <?= round(100 - $cur_max / 150 * 100, 2) ?>%"></span>
+                </span>
+                <input type="range" name="prix_min" min="0" max="150" step="1"
+                       value="<?= $cur_min ?>" aria-label="Prix minimum">
+                <input type="range" name="prix_max" min="0" max="150" step="1"
+                       value="<?= $cur_max ?>" aria-label="Prix maximum">
+              </div>
+              <!-- Sans JS : les curseurs portent les noms et les champs restent inactifs ;
+                   avec JS : les champs reprennent les noms et pilotent les curseurs. -->
+              <div class="price-champs">
+                <label class="price-champ"><span class="sr-only">Prix minimum</span>
+                  <input type="number" name="prix_min" min="0" max="150" step="1"
+                         value="<?= $cur_min ?>" disabled> <span aria-hidden="true">€</span></label>
+                <label class="price-champ"><span class="sr-only">Prix maximum</span>
+                  <input type="number" name="prix_max" min="0" max="150" step="1"
+                         value="<?= $cur_max ?>" disabled> <span aria-hidden="true">€</span></label>
+              </div>
             </div>
           </fieldset>
 
@@ -413,3 +490,4 @@ include 'includes/header.php';
 </main>
 
 <?php include 'includes/footer.php'; ?>
+<script src="js/catalogue.js" defer></script>
