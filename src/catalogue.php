@@ -155,6 +155,13 @@ foreach ($criteres['tailles'] as $t) {
         'aria'    => 'Retirer le filtre taille ' . $t,
     ];
 }
+if ($criteres['note_min'] !== null) {
+    $chips[] = [
+        'libelle' => 'Note ≥ ' . $criteres['note_min'] . ' ★',
+        'url'     => url_get(['note_min' => null]),
+        'aria'    => 'Retirer le filtre note ' . $criteres['note_min'] . ' étoiles et plus',
+    ];
+}
 if ($criteres['en_stock']) {
     $chips[] = [
         'libelle' => 'En stock',
@@ -269,6 +276,20 @@ include 'includes/header.php';
                 </label>
               <?php endforeach; ?>
             </div>
+          </fieldset>
+
+          <fieldset class="notes">
+            <legend>Note des acheteurs</legend>
+            <label class="note">
+              <input type="radio" name="note_min" value="" <?= $criteres['note_min'] === null ? 'checked' : '' ?>>
+              <span>Toutes les notes</span>
+            </label>
+            <?php for ($n = 4; $n >= 1; $n--): ?>
+              <label class="note">
+                <input type="radio" name="note_min" value="<?= $n ?>" <?= $criteres['note_min'] === $n ? 'checked' : '' ?>>
+                <span><span class="etoiles" aria-hidden="true"><?= str_repeat('★', $n) . str_repeat('☆', 5 - $n) ?></span> <?= $n ?> et plus</span>
+              </label>
+            <?php endfor; ?>
           </fieldset>
 
           <fieldset>

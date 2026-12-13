@@ -393,3 +393,47 @@
         flex-direction: column;
     }
 }
+
+/* ---------- Note des acheteurs : radios en étoiles ---------- */
+.note {
+    display: block;
+    margin-bottom: 6px;
+    cursor: pointer;
+}
+
+.note input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.note>span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.78rem;
+}
+
+.note .etoiles {
+    color: var(--star);
+    letter-spacing: 2px;
+}
+
+.note input:checked+span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #12081f;
+    font-weight: 500;
+}
+
+.note input:checked+span .etoiles {
+    color: #12081f;
+}
+
+.note input:focus-visible+span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}

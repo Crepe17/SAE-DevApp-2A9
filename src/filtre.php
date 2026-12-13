@@ -62,6 +62,11 @@ if ($prix_max !== null) {
     $params['prix_max'] = $prix_max;
 }
 
+// Note des acheteurs : entier 1 à 5 uniquement (déjà validé par criteres_depuis_get)
+if ($c['note_min'] !== null) {
+    $params['note_min'] = $c['note_min'];
+}
+
 // Disponibilité : ne garder que la valeur « 1 »
 if (isset($get['en_stock']) && is_scalar($get['en_stock']) && (string) $get['en_stock'] === '1') {
     $params['en_stock'] = 1;
