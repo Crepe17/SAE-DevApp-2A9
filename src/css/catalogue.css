@@ -288,6 +288,23 @@
     gap: 24px 16px;
 }
 
+.product-img-vide {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.price del {
+    margin-right: 4px;
+    color: var(--muted);
+    font-weight: 400;
+}
+
 /* ---------- Pagination ---------- */
 .pagination-bar {
     display: flex;
