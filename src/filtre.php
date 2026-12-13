@@ -10,8 +10,11 @@ declare(strict_types=1);
 require_once 'connect.inc.php';
 require_once 'includes/recherche.php';
 
+// Liens historiques (licence=zelda, categorie=vetements…) ramenés aux ids canoniques
+$get = resoudre_liens_catalogue($conn, $_GET);
+
 // Normalisation de base : types, bornes de prix, texte tronqué, tri par défaut
-$c = criteres_depuis_get($_GET);
+$c = criteres_depuis_get($get);
 
 // Listes de référence du catalogue (site limité aux produits dérivés de jeux vidéo)
 $ids_licences   = array_map('intval', $conn->query('SELECT id_licence FROM licence')->fetchAll(PDO::FETCH_COLUMN));
@@ -60,17 +63,17 @@ if ($prix_max !== null) {
 }
 
 // Disponibilité : ne garder que la valeur « 1 »
-if (isset($_GET['en_stock']) && is_scalar($_GET['en_stock']) && (string) $_GET['en_stock'] === '1') {
+if (isset($get['en_stock']) && is_scalar($get['en_stock']) && (string) $get['en_stock'] === '1') {
     $params['en_stock'] = 1;
 }
 
 // Tri : uniquement une des valeurs autorisées, sinon ignoré
-$tri = is_string($_GET['tri'] ?? null) ? $_GET['tri'] : '';
+$tri = is_string($get['tri'] ?? null) ? $get['tri'] : '';
 if (in_array($tri, $tris_autorises, true)) {
     $params['tri'] = $tri;
 }
 
 // Redirection Post/Redirect/Get ; aucun filtre valide → catalogue sans query string
-$query = $params !== [] ? '?' . http_build_query($params) : '';
+$query = $params !== [] ? '?' . query_catalogue($params) : '';
 header('Location: catalogue.php' . $query, true, 303);
 exit;

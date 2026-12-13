@@ -34,6 +34,106 @@ function mots_de_recherche(string $saisie): array
     return array_slice($utiles !== [] ? $utiles : $mots, 0, MOTS_MAX);
 }
 
+/** Query string canonique : tableaux sans indices (licence[]=2 plutôt que licence[0]=2). */
+function query_catalogue(array $params): string
+{
+    $query = http_build_query($params);
+    return preg_replace('/(^|&)([^&=]+)%5B\d+%5D=/', '$1$2%5B%5D=', $query) ?? $query;
+}
+
+/** Slug URL : minuscules, sans accents, séparateurs ramenés à des tirets. */
+function slug_catalogue(string $texte): string
+{
+    $texte = mb_strtolower(trim($texte), 'UTF-8');
+    $texte = strtr($texte, [
+        'à' => 'a', 'á' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a', 'å' => 'a',
+        'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e',
+        'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
+        'ñ' => 'n', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'õ' => 'o',
+        'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u', 'ý' => 'y', 'ÿ' => 'y',
+        'œ' => 'oe', 'æ' => 'ae',
+    ]);
+    return trim(preg_replace('/[^a-z0-9]+/', '-', $texte) ?? '', '-');
+}
+
+/**
+ * Compatibilité des liens historiques du site (accueil, footer, à propos) :
+ * `licence=zelda` ou `categorie=vetements` sont ramenés aux paramètres
+ * canoniques `licence[]` / `type[]` (ids), puis `categorie` est supprimé.
+ * Chaque valeur accepte un slug, un nom (insensible accents/casse) ou un id.
+ */
+function resoudre_liens_catalogue(PDO $pdo, array $get): array
+{
+    $slugs_licences = [];
+    foreach ($pdo->query('SELECT id_licence, nom FROM licence') as $l) {
+        $slugs_licences[slug_catalogue($l['nom'])] = (int) $l['id_licence'];
+    }
+    $slugs_categories = [];
+    foreach ($pdo->query('SELECT id_categorie, nom FROM categorie') as $c) {
+        $slugs_categories[slug_catalogue($c['nom'])] = (int) $c['id_categorie'];
+    }
+
+    // Raccourcis historiques vers le slug complet de la licence / catégorie visée.
+    $alias_licences   = ['zelda' => 'the-legend-of-zelda', 'sonic' => 'sonic-the-hedgehog'];
+    $alias_categories = [
+        'figurines'   => 'figurines-statues',
+        'accessoires' => 'mode-accessoires',
+        'peluches'    => 'peluches-animaux',
+    ];
+
+    $resoudre = static function (mixed $valeur, array $slugs, array $alias): ?int {
+        if (!is_scalar($valeur)) {
+            return null;
+        }
+        $valeur = trim((string) $valeur);
+        if ($valeur === '') {
+            return null;
+        }
+        if (preg_match('/^\d+$/', $valeur) === 1) {
+            $id = (int) $valeur;
+            return in_array($id, $slugs, true) ? $id : null;
+        }
+        $slug = slug_catalogue($valeur);
+        return $slugs[$alias[$slug] ?? $slug] ?? null;
+    };
+
+    $ids = static function (array $valeurs, array $slugs, array $alias) use ($resoudre): array {
+        $trouves = [];
+        foreach ($valeurs as $valeur) {
+            $id = $resoudre($valeur, $slugs, $alias);
+            if ($id !== null) {
+                $trouves[] = $id;
+            }
+        }
+        return array_values(array_unique($trouves));
+    };
+
+    if (array_key_exists('licence', $get)) {
+        $licences = $ids((array) $get['licence'], $slugs_licences, $alias_licences);
+        if ($licences !== []) {
+            $get['licence'] = $licences;
+        } else {
+            unset($get['licence']);
+        }
+    }
+
+    $types = array_key_exists('type', $get)
+        ? $ids((array) $get['type'], $slugs_categories, $alias_categories)
+        : [];
+    if (array_key_exists('categorie', $get)) {
+        $types = array_values(array_unique(array_merge(
+            $types, $ids((array) $get['categorie'], $slugs_categories, $alias_categories))));
+        unset($get['categorie']);
+    }
+    if ($types !== []) {
+        $get['type'] = $types;
+    } else {
+        unset($get['type']);
+    }
+
+    return $get;
+}
+
 function criteres_depuis_get(array $get): array
 {
     $ids = fn($v) => array_values(array_unique(array_filter(

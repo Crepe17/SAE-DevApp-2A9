@@ -16,13 +16,14 @@ function prix(float $montant): string
 
 function url_catalogue(array $params): string
 {
-    return 'catalogue.php' . ($params !== [] ? '?' . http_build_query($params) : '');
+    return 'catalogue.php' . ($params !== [] ? '?' . query_catalogue($params) : '');
 }
 
 /** Lien basé sur les filtres courants, page remise à zéro ; une valeur null retire le paramètre. */
 function url_get(array $modifs = []): string
 {
-    $params = $_GET;
+    global $get_courant;
+    $params = $get_courant;
     unset($params['page']);
     foreach ($modifs as $cle => $valeur) {
         if ($valeur === null) {
@@ -36,11 +37,15 @@ function url_get(array $modifs = []): string
 
 function url_page(int $n): string
 {
-    return url_catalogue(array_replace($_GET, ['page' => $n]));
+    global $get_courant;
+    return url_catalogue(array_replace($get_courant, ['page' => $n]));
 }
 
-$criteres      = criteres_depuis_get($_GET);
-$page_demandee = isset($_GET['page']) && is_scalar($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
+/* Paramètres canoniques : les slugs historiques (licence=zelda, categorie=vetements…)
+   sont résolus en ids pour que tous les liens de la page restent cohérents. */
+$get_courant   = resoudre_liens_catalogue($conn, $_GET);
+$criteres      = criteres_depuis_get($get_courant);
+$page_demandee = isset($get_courant['page']) && is_scalar($get_courant['page']) ? max(1, (int) $get_courant['page']) : 1;
 
 $par_page = 12;
 $resultat = rechercher_produits($conn, $criteres, $page_demandee, $par_page);
