@@ -1,313 +1,332 @@
 <?php
-    include("includes/header.php")
-?>
+session_start();
+require_once 'connect.inc.php';
 
+$id = $_GET['id'] ?? 0;
+
+$stmt = $conn->prepare('SELECT p.*, m.nom AS marque, l.nom AS licence
+                          FROM produit p
+                          JOIN marque m ON m.id_marque = p.id_marque
+                          LEFT JOIN produit_licence pl ON pl.id_produit = p.id_produit
+                          LEFT JOIN licence l ON l.id_licence = pl.id_licence
+                         WHERE p.id_produit = ? AND p.actif = 1');
+$stmt->execute([$id]);
+$produit = $stmt->fetch();
+
+if (!$produit) {
+    include("includes/header.php");
+    echo '<main class="wrap product-page"><h1>Produit introuvable</h1><a href="catalogue.php">Retour au catalogue</a></main>';
+    include("includes/footer.php");
+    exit();
+}
+
+$stmt = $conn->prepare('SELECT url FROM image_produit WHERE id_produit = ? ORDER BY ordre LIMIT 1');
+$stmt->execute([$id]);
+$image = $stmt->fetchColumn();
+
+$stmt = $conn->prepare('SELECT v.id_variante, t.libelle AS taille, c.libelle AS coloris,
+                               COALESCE(s.quantite_actuelle, 0) AS stock
+                          FROM variante_produit v
+                          JOIN taille t ON t.id_taille = v.id_taille
+                          JOIN coloris c ON c.id_coloris = v.id_coloris
+                          LEFT JOIN stock s ON s.id_variante = v.id_variante
+                         WHERE v.id_produit = ?
+                         ORDER BY t.id_taille');
+$stmt->execute([$id]);
+$variantes = $stmt->fetchAll();
+
+$stock_total = 0;
+foreach ($variantes as $v) {
+    $stock_total += $v['stock'];
+}
+
+$message = '';
+$erreur = '';
+$message_avis = '';
+$erreur_avis = '';
+
+$a_achete = false;
+$deja_avis = false;
+if (isset($_SESSION['id_client'])) {
+    $stmt = $conn->prepare("SELECT COUNT(*)
+                              FROM commande c
+                              JOIN ligne_commande lc ON lc.id_commande = c.id_commande
+                              JOIN variante_produit v ON v.id_variante = lc.id_variante
+                              JOIN livraison li ON li.id_commande = c.id_commande
+                             WHERE c.id_client = ? AND v.id_produit = ? AND c.statut = 'VALIDEE' AND li.statut = 'LIVREE'");
+    $stmt->execute([$_SESSION['id_client'], $id]);
+    $a_achete = $stmt->fetchColumn() > 0;
+
+    $stmt = $conn->prepare('SELECT COUNT(*) FROM avis WHERE id_client = ? AND id_produit = ?');
+    $stmt->execute([$_SESSION['id_client'], $id]);
+    $deja_avis = $stmt->fetchColumn() > 0;
+}
+
+if (($_GET['avis'] ?? '') == 'ok') {
+    $message_avis = 'Merci, votre avis a été publié.';
+}
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && ($_POST['action'] ?? '') == 'avis') {
+    $note = (int) ($_POST['note'] ?? 0);
+    $commentaire = trim($_POST['commentaire'] ?? '');
+
+    if (!isset($_SESSION['id_client'])) {
+        $erreur_avis = 'Connectez-vous pour donner votre avis.';
+    } elseif (!$a_achete) {
+        $erreur_avis = 'Vous pourrez donner votre avis après réception de ce produit.';
+    } elseif ($deja_avis) {
+        $erreur_avis = 'Vous avez déjà donné votre avis sur ce produit.';
+    } elseif ($note < 1 || $note > 5) {
+        $erreur_avis = 'Choisissez une note entre 1 et 5.';
+    } else {
+        try {
+            $stmt = $conn->prepare('INSERT INTO avis (id_client, id_produit, note, commentaire) VALUES (?, ?, ?, ?)');
+            $stmt->execute([$_SESSION['id_client'], $id, $note, substr($commentaire, 0, 1000)]);
+            header('Location: produit.php?id=' . (int) $id . '&avis=ok#product-reviews');
+            exit();
+        } catch (PDOException $e) {
+            $erreur_avis = 'Vous avez déjà donné votre avis sur ce produit.';
+        }
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $id_variante = $_POST['id_variante'] ?? '';
+    $quantite = (int) ($_POST['quantite'] ?? 1);
+
+    $stmt = $conn->prepare('SELECT COALESCE(s.quantite_actuelle, 0) AS stock, t.libelle AS taille
+                              FROM variante_produit v
+                              JOIN taille t ON t.id_taille = v.id_taille
+                              LEFT JOIN stock s ON s.id_variante = v.id_variante
+                             WHERE v.id_variante = ? AND v.id_produit = ?');
+    $stmt->execute([$id_variante, $id]);
+    $choix = $stmt->fetch();
+
+    if (!$choix) {
+        $erreur = 'Veuillez choisir une taille.';
+    } elseif ($quantite < 1) {
+        $erreur = 'La quantité doit être au moins 1.';
+    } elseif ($quantite > $choix['stock']) {
+        $erreur = 'Stock insuffisant : il reste ' . $choix['stock'] . ' article(s) en taille ' . $choix['taille'] . '.';
+    } else {
+        $_SESSION['panier'][$id_variante] = ($_SESSION['panier'][$id_variante] ?? 0) + $quantite;
+        $message = $quantite . ' article(s) ajouté(s) au panier en taille ' . $choix['taille'] . '.';
+    }
+}
+
+$stmt = $conn->prepare('SELECT a.note, a.commentaire, a.date_avis, cl.prenom, cl.nom
+                          FROM avis a
+                          JOIN client cl ON cl.id_client = a.id_client
+                         WHERE a.id_produit = ?
+                         ORDER BY a.date_avis DESC');
+$stmt->execute([$id]);
+$avis = $stmt->fetchAll();
+
+$moyenne = 0;
+if (count($avis) > 0) {
+    $total = 0;
+    foreach ($avis as $a) {
+        $total += $a['note'];
+    }
+    $moyenne = round($total / count($avis), 1);
+}
+
+$dans_souhaits = false;
+if (isset($_SESSION['id_client'])) {
+    $stmt = $conn->prepare('SELECT COUNT(*) FROM liste_souhait WHERE id_client = ? AND id_produit = ?');
+    $stmt->execute([$_SESSION['id_client'], $id]);
+    $dans_souhaits = $stmt->fetchColumn() > 0;
+}
+
+$prix = $produit['prix_solde'] ?? $produit['prix_ttc'];
+
+include("includes/header.php");
+?>
 <link rel="stylesheet" href="css/produit.css">
+
 <main class="wrap product-page">
 
     <nav class="product-breadcrumb">
-        <a href="index.php">Accueil</a>
-        <span> / </span>
-        <a href="#">Figurines</a>
-        <span> / </span>
-        <a href="#"><?= $licence = "Super Mario"; ?></a>
-        <span> / </span>
-        <span><?= $nomProduit = "LEGO Luigi"; ?></span>
+        <a href="index.php">Accueil</a> / <a href="catalogue.php">Catalogue</a> / <span><?= htmlspecialchars($produit['nom']) ?></span>
     </nav>
 
-    <!-- FICHE PRODUIT -->
     <section class="product-layout">
 
-        <!-- COLONNE GAUCHE : GALERIE -->
         <div class="product-gallery">
-
             <div class="product-main-image">
-                <span class="product-image-label">PIÈCE DE COLLECTION</span>
-                <img
-                    id="productMainImage"
-                    src="<?= $imagePrincipale = "images/luigi-principal.jpg"; ?>"
-                    alt="<?= $nomProduit ?>"
-                >
+                <?php if ($image) { ?>
+                    <img src="assets/<?= htmlspecialchars($image) ?>" alt="<?= htmlspecialchars($produit['nom']) ?>">
+                <?php } ?>
             </div>
-
-            <div class="product-thumbnails">
-                <button class="product-thumbnail active" type="button"
-                    onclick="changeProductImage(this)">
-                    <img src="<?= $image1 = "images/luigi-principal.jpg"; ?>" alt="Vue principale">
-                </button>
-
-                <button class="product-thumbnail" type="button"
-                    onclick="changeProductImage(this)">
-                    <img src="<?= $image2 = "images/luigi-detail.jpg"; ?>" alt="Détail du produit">
-                </button>
-
-                <button class="product-thumbnail" type="button"
-                    onclick="changeProductImage(this)">
-                    <img src="<?= $image3 = "images/luigi-boite.jpg"; ?>" alt="Boîte du produit">
-                </button>
-            </div>
-
-            <div class="gallery-caption">
-                <span>01 — 03</span>
-                <span>GALERIE PRODUIT</span>
-            </div>
-
         </div>
 
-        <!-- COLONNE DROITE : INFORMATIONS -->
         <div class="product-information">
 
             <div class="product-topline">
-                <span class="label"><?= $licence ?></span>
-                <span class="product-reference">RÉF. <?= $reference = "71387"; ?></span>
+                <span class="label"><?= htmlspecialchars($produit['licence'] ?? '') ?></span>
+                <span class="product-reference">RÉF. <?= htmlspecialchars($produit['reference']) ?></span>
             </div>
 
-            <h1><?= $nomProduit ?></h1>
+            <h1><?= htmlspecialchars($produit['nom']) ?></h1>
 
             <div class="product-rating">
-                <span class="stars">★★★★★</span>
-                <strong><?= $note = "4,9"; ?>/5</strong>
-                <a href="#product-reviews">(<?= $nombreAvis = "28"; ?> avis)</a>
+                <?php if (count($avis) > 0) { ?>
+                    <span class="stars"><?= str_repeat('★', round($moyenne)) . str_repeat('☆', 5 - round($moyenne)) ?></span>
+                    <strong><?= $moyenne ?>/5</strong>
+                    <a href="#product-reviews"><?= count($avis) ?> avis</a>
+                <?php } else { ?>
+                    <a href="#product-reviews">Pas encore d'avis</a>
+                <?php } ?>
             </div>
 
-            <div class="product-divider"></div>
-
             <div class="product-price-block">
-                <span class="product-price"><?= $prix = "35,90"; ?> €</span>
+                <span class="product-price"><?= number_format($prix, 2, ',', ' ') ?> €</span>
                 <span class="product-tax">Prix TTC</span>
             </div>
 
-            <p class="product-description">
-                <?= $description = "Donnez vie au célèbre univers Super Mario avec cette figurine LEGO Luigi interactive. Retrouvez votre personnage préféré et inventez de nouvelles aventures grâce à ses réactions et ses effets sonores."; ?>
-            </p>
+            <p class="product-description"><?= htmlspecialchars($produit['description_courte']) ?></p>
 
             <div class="product-availability">
-                <span class="availability-dot"></span>
-                <span><?= $disponibilite = "En stock"; ?></span>
-                <span class="availability-detail">— Expédition sous 48 h</span>
+                <?php if ($stock_total == 0) { ?>
+                    <strong style="color: #ff6b6b;">Rupture de stock</strong>
+                <?php } else { ?>
+                    <span class="availability-dot"></span>
+                    <span>En stock</span>
+                    <span class="availability-detail">— Expédition sous 48 h</span>
+                <?php } ?>
             </div>
 
-            <div class="product-actions">
+            <?php if ($message != '') { ?>
+                <p style="color: #6bd68b;"><?= htmlspecialchars($message) ?></p>
+            <?php } ?>
+            <?php if ($erreur != '') { ?>
+                <p style="color: #ff6b6b;"><?= htmlspecialchars($erreur) ?></p>
+            <?php } ?>
 
-                <div class="product-quantity">
-                    <button type="button" onclick="updateQuantity(-1)" aria-label="Diminuer">−</button>
-                    <input type="number" id="productQuantity" value="1" min="1" aria-label="Quantité">
-                    <button type="button" onclick="updateQuantity(1)" aria-label="Augmenter">+</button>
+            <form method="post" action="produit.php?id=<?= $produit['id_produit'] ?>">
+
+                <p class="label">Choisir une taille</p>
+                <div class="product-sizes">
+                    <?php foreach ($variantes as $v) { ?>
+                        <label>
+                            <input type="radio" name="id_variante" value="<?= $v['id_variante'] ?>"
+                                   <?php if ($v['stock'] == 0) echo 'disabled'; ?>
+                                   <?php if (count($variantes) == 1 && $v['stock'] > 0) echo 'checked'; ?>>
+                            <?= htmlspecialchars($v['taille']) ?>
+                            <?php if ($v['stock'] == 0) { ?>
+                                (épuisé)
+                            <?php } elseif ($v['stock'] <= 5) { ?>
+                                (plus que <?= $v['stock'] ?>)
+                            <?php } ?>
+                        </label>
+                    <?php } ?>
                 </div>
 
-                <button type="button" class="product-add-button">
-                    Ajouter au panier <span>↗</span>
-                </button>
-
-            </div>
-
-            <button type="button" class="product-wishlist">
-                ♡ <span>Ajouter à ma liste d'envies</span>
-            </button>
-
-            <div class="product-services">
-
-                <div class="service-item">
-                    <span class="service-icon">↗</span>
-                    <div>
-                        <strong>Livraison offerte</strong>
-                        <p>Expédition rapide et suivie</p>
+                <div class="product-actions">
+                    <div class="product-quantity">
+                        <input type="number" name="quantite" value="1" min="1" aria-label="Quantité">
                     </div>
+
+                    <button type="submit" class="product-add-button" <?php if ($stock_total == 0) echo 'disabled'; ?>>
+                        <?php if ($stock_total == 0) { ?>
+                            Indisponible
+                        <?php } else { ?>
+                            Ajouter au panier <span>↗</span>
+                        <?php } ?>
+                    </button>
                 </div>
 
-                <div class="service-item">
-                    <span class="service-icon">↺</span>
-                    <div>
-                        <strong>Retours sous 30 jours</strong>
-                        <p>Changez d'avis en toute simplicité</p>
-                    </div>
-                </div>
+            </form>
 
-                <div class="service-item">
-                    <span class="service-icon">◇</span>
-                    <div>
-                        <strong>Paiement sécurisé</strong>
-                        <p>Vos achats en toute confiance</p>
-                    </div>
-                </div>
-
-            </div>
+            <form method="post" action="souhaits.php">
+                <input type="hidden" name="id_produit" value="<?= $produit['id_produit'] ?>">
+                <input type="hidden" name="retour" value="produit">
+                <?php if ($dans_souhaits) { ?>
+                    <input type="hidden" name="action" value="retirer">
+                    <button type="submit" class="product-wishlist">♥ Retirer de ma liste de souhaits</button>
+                <?php } else { ?>
+                    <input type="hidden" name="action" value="ajouter">
+                    <button type="submit" class="product-wishlist">♡ Ajouter à ma liste de souhaits</button>
+                <?php } ?>
+            </form>
 
         </div>
 
     </section>
 
-    <!-- DESCRIPTION ET CARACTÉRISTIQUES -->
     <section class="section product-specifications">
-
-        <div class="product-section-heading">
-            <div>
-                <span class="label">EN SAVOIR PLUS</span>
-                <h2>Description du produit</h2>
+        <div class="product-specification-list">
+            <div class="specification-row">
+                <span>Licence</span>
+                <strong><?= htmlspecialchars($produit['licence'] ?? '-') ?></strong>
             </div>
-            <span class="section-index">01 / INFORMATIONS</span>
+            <div class="specification-row">
+                <span>Fabricant</span>
+                <strong><?= htmlspecialchars($produit['marque']) ?></strong>
+            </div>
+            <div class="specification-row">
+                <span>Référence</span>
+                <strong><?= htmlspecialchars($produit['reference']) ?></strong>
+            </div>
         </div>
-
-        <div class="specifications-layout">
-
-            <div class="product-long-description">
-                <p><?= $descriptionLongue1 = "Retrouvez tout l'univers de Super Mario avec cette figurine LEGO Luigi. Un personnage emblématique qui permet de recréer les aventures du célèbre jeu vidéo."; ?></p>
-
-                <p><?= $descriptionLongue2 = "Grâce à ses fonctionnalités interactives, Luigi réagit à son environnement et accompagne les enfants dans leurs propres aventures. Une expérience ludique à construire et à personnaliser."; ?></p>
-
-                <p><?= $descriptionLongue3 = "Cette figurine constitue également une excellente idée de cadeau pour les passionnés de LEGO et de l'univers Nintendo."; ?></p>
-            </div>
-
-            <div class="product-specification-list">
-
-                <div class="specification-row">
-                    <span>Licence</span>
-                    <strong><?= $specLicence = "LEGO Super Mario"; ?></strong>
-                </div>
-
-                <div class="specification-row">
-                    <span>Fabricant</span>
-                    <strong><?= $fabricant = "LEGO"; ?></strong>
-                </div>
-
-                <div class="specification-row">
-                    <span>Référence</span>
-                    <strong><?= $reference; ?></strong>
-                </div>
-
-                <div class="specification-row">
-                    <span>Matière</span>
-                    <strong><?= $matiere = "Plastique"; ?></strong>
-                </div>
-
-                <div class="specification-row">
-                    <span>Âge recommandé</span>
-                    <strong><?= $age = "6 ans et plus"; ?></strong>
-                </div>
-
-                <div class="specification-row">
-                    <span>Alimentation</span>
-                    <strong><?= $alimentation = "2 piles AAA"; ?></strong>
-                </div>
-
-            </div>
-
-        </div>
-
     </section>
 
-    <!-- AVIS CLIENTS -->
     <section class="section product-reviews" id="product-reviews">
+        <h2>Avis clients</h2>
 
-        <div class="product-section-heading">
-            <div>
-                <span class="label">ILS ONT DONNÉ LEUR AVIS</span>
-                <h2>Avis clients</h2>
-            </div>
-            <span class="section-index">02 / AVIS</span>
-        </div>
+        <?php if ($message_avis != '') { ?>
+            <p style="color: #6bd68b;"><?= htmlspecialchars($message_avis) ?></p>
+        <?php } ?>
+        <?php if ($erreur_avis != '') { ?>
+            <p style="color: #ff6b6b;"><?= htmlspecialchars($erreur_avis) ?></p>
+        <?php } ?>
 
-        <div class="reviews product-reviews-grid">
-
+        <div class="product-reviews-grid">
             <div class="product-rating-summary">
-                <span class="stars">★★★★★</span>
-                <strong><?= $note ?>/5</strong>
-                <span><?= $nombreAvis ?> avis clients</span>
+                <?php if (count($avis) > 0) { ?>
+                    <strong><?= $moyenne ?>/5</strong>
+                    <span class="stars"><?= str_repeat('★', round($moyenne)) . str_repeat('☆', 5 - round($moyenne)) ?></span>
+                    <span><?= count($avis) ?> avis</span>
+                <?php } else { ?>
+                    <span>Pas encore d'avis</span>
+                <?php } ?>
             </div>
 
-            <article class="product-review">
-                <div class="stars">★★★★★</div>
-                <h3><?= $titreAvis1 = "Super LEGO !"; ?></h3>
-                <p><?= $avis1 = "Mes enfants sont fans de Mario et sont très contents de ce Luigi. Très beau produit !"; ?></p>
-                <footer><?= $auteurAvis1 = "Client vérifié"; ?> <span>·</span> <?= $dateAvis1 = "14 octobre 2026"; ?></footer>
-            </article>
-
-            <article class="product-review">
-                <div class="stars">★★★★★</div>
-                <h3><?= $titreAvis2 = "Excellent produit"; ?></h3>
-                <p><?= $avis2 = "Une très belle figurine, fidèle à l'univers du jeu. Je recommande !"; ?></p>
-                <footer><?= $auteurAvis2 = "Client vérifié"; ?> <span>·</span> <?= $dateAvis2 = "18 octobre 2026"; ?></footer>
-            </article>
-
+            <?php foreach ($avis as $a) { ?>
+                <article class="product-review">
+                    <span class="stars"><?= str_repeat('★', $a['note']) . str_repeat('☆', 5 - $a['note']) ?></span>
+                    <p><?= htmlspecialchars($a['commentaire'] ?? '') ?></p>
+                    <footer>
+                        <?= htmlspecialchars($a['prenom']) ?> <?= htmlspecialchars(strtoupper(substr($a['nom'], 0, 1))) ?>.
+                        <span>·</span> <?= date('d/m/Y', strtotime($a['date_avis'])) ?>
+                        <span>·</span> Achat vérifié
+                    </footer>
+                </article>
+            <?php } ?>
         </div>
 
-    </section>
-
-    <!-- PRODUITS ASSOCIÉS -->
-    <section class="section product-related">
-
-        <div class="product-section-heading">
-            <div>
-                <span class="label">POUR COMPLÉTER VOTRE COLLECTION</span>
-                <h2>Vous aimerez aussi</h2>
-            </div>
-            <a href="#" class="link-more">Voir la collection ↗</a>
-        </div>
-
-        <div class="products">
-
-            <article class="product">
-                <button type="button" class="wish" aria-label="Ajouter aux favoris">♡</button>
-                <a href="#">
-                    <img src="<?= $imageAssocie1 = "images/lego-mario.jpg"; ?>" alt="LEGO Mario">
-                    <p class="product-licence">SUPER MARIO</p>
-                    <h3><?= $nomAssocie1 = "LEGO Mario"; ?></h3>
-                    <p class="price"><?= $prixAssocie1 = "35,90"; ?> €</p>
-                </a>
-            </article>
-
-            <article class="product">
-                <button type="button" class="wish" aria-label="Ajouter aux favoris">♡</button>
-                <a href="#">
-                    <img src="<?= $imageAssocie2 = "images/lego-peach.jpg"; ?>" alt="LEGO Peach">
-                    <p class="product-licence">SUPER MARIO</p>
-                    <h3><?= $nomAssocie2 = "LEGO Peach"; ?></h3>
-                    <p class="price"><?= $prixAssocie2 = "35,90"; ?> €</p>
-                </a>
-            </article>
-
-            <article class="product">
-                <button type="button" class="wish" aria-label="Ajouter aux favoris">♡</button>
-                <a href="#">
-                    <img src="<?= $imageAssocie3 = "images/mario-kart.jpg"; ?>" alt="Mario Kart">
-                    <p class="product-licence">SUPER MARIO</p>
-                    <h3><?= $nomAssocie3 = "Figurine Mario Kart"; ?></h3>
-                    <p class="price"><?= $prixAssocie3 = "19,90"; ?> €</p>
-                </a>
-            </article>
-
-            <article class="product">
-                <button type="button" class="wish" aria-label="Ajouter aux favoris">♡</button>
-                <a href="#">
-                    <img src="<?= $imageAssocie4 = "images/mario-amiibo.jpg"; ?>" alt="Amiibo Mario">
-                    <p class="product-licence">SUPER MARIO</p>
-                    <h3><?= $nomAssocie4 = "Amiibo Mario"; ?></h3>
-                    <p class="price"><?= $prixAssocie4 = "14,90"; ?> €</p>
-                </a>
-            </article>
-
-        </div>
-
+        <?php if (!isset($_SESSION['id_client'])) { ?>
+            <p class="muted"><a href="connexion.php">Connectez-vous</a> pour donner votre avis.</p>
+        <?php } elseif (!$a_achete) { ?>
+            <p class="muted">Vous pourrez donner votre avis après réception de ce produit.</p>
+        <?php } elseif ($deja_avis) { ?>
+            <p class="muted">Merci, vous avez déjà donné votre avis.</p>
+        <?php } else { ?>
+            <form method="post" action="produit.php?id=<?= $produit['id_produit'] ?>">
+                <input type="hidden" name="action" value="avis">
+                <p class="label">Donner mon avis</p>
+                <select name="note" required>
+                    <option value="">Votre note</option>
+                    <?php for ($n = 5; $n >= 1; $n--) { ?>
+                        <option value="<?= $n ?>"><?= str_repeat('★', $n) ?> (<?= $n ?>/5)</option>
+                    <?php } ?>
+                </select>
+                <textarea name="commentaire" rows="4" maxlength="1000" placeholder="Votre commentaire (facultatif)"></textarea>
+                <button type="submit" class="product-add-button">Publier mon avis</button>
+            </form>
+        <?php } ?>
     </section>
 
 </main>
 
-<script>
-    function updateQuantity(change) {
-        const quantityInput = document.getElementById("productQuantity");
-
-        let quantity = parseInt(quantityInput.value) || 1;
-
-        quantity += change;
-
-        if (quantity < 1) {
-            quantity = 1;
-        }
-
-        quantityInput.value = quantity;
-    }
-</script>
-
 <?php
-    include("includes/footer.php")
+include("includes/footer.php");
 ?>

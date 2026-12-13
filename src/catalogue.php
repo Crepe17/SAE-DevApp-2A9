@@ -11,7 +11,8 @@ $licences = $conn->query('SELECT nom FROM licence ORDER BY nom')->fetchAll();
 $sql = "SELECT p.id_produit, p.nom, p.prix_ttc, p.prix_solde,
                GROUP_CONCAT(DISTINCT l.nom SEPARATOR ', ') AS licences,
                ROUND(AVG(a.note), 1) AS note,
-               MIN(i.url) AS image
+               MIN(i.url) AS image,
+               (SELECT SUM(s.quantite_actuelle) FROM variante_produit v JOIN stock s ON s.id_variante = v.id_variante WHERE v.id_produit = p.id_produit) AS stock
         FROM produit p
         LEFT JOIN produit_licence pl ON pl.id_produit = p.id_produit
         LEFT JOIN licence l ON l.id_licence = pl.id_licence
@@ -112,6 +113,9 @@ include 'includes/header.php';
       <div class="products products-3">
         <?php foreach ($produits as $p): ?>
           <article class="product">
+            <?php if ($p['stock'] == 0): ?>
+              <span class="badge">Rupture de stock</span>
+            <?php endif; ?>
             <a href="produit.php?id=<?= $p['id_produit'] ?>">
               <?php if ($p['image']): ?>
                 <img src="assets/<?= htmlspecialchars($p['image']) ?>" width="400" height="400" alt="<?= htmlspecialchars($p['nom']) ?>">
