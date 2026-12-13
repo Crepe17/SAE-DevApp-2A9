@@ -34,14 +34,12 @@ function mots_de_recherche(string $saisie): array
     return array_slice($utiles !== [] ? $utiles : $mots, 0, MOTS_MAX);
 }
 
-/** Query string canonique : tableaux sans indices (licence[]=2 plutôt que licence[0]=2). */
 function query_catalogue(array $params): string
 {
     $query = http_build_query($params);
     return preg_replace('/(^|&)([^&=]+)%5B\d+%5D=/', '$1$2%5B%5D=', $query) ?? $query;
 }
 
-/** Slug URL : minuscules, sans accents, séparateurs ramenés à des tirets. */
 function slug_catalogue(string $texte): string
 {
     $texte = mb_strtolower(trim($texte), 'UTF-8');
@@ -56,12 +54,6 @@ function slug_catalogue(string $texte): string
     return trim(preg_replace('/[^a-z0-9]+/', '-', $texte) ?? '', '-');
 }
 
-/**
- * Compatibilité des liens historiques du site (accueil, footer, à propos) :
- * `licence=zelda` ou `categorie=vetements` sont ramenés aux paramètres
- * canoniques `licence[]` / `type[]` (ids), puis `categorie` est supprimé.
- * Chaque valeur accepte un slug, un nom (insensible accents/casse) ou un id.
- */
 function resoudre_liens_catalogue(PDO $pdo, array $get): array
 {
     $slugs_licences = [];
@@ -73,7 +65,6 @@ function resoudre_liens_catalogue(PDO $pdo, array $get): array
         $slugs_categories[slug_catalogue($c['nom'])] = (int) $c['id_categorie'];
     }
 
-    // Raccourcis historiques vers le slug complet de la licence / catégorie visée.
     $alias_licences   = ['zelda' => 'the-legend-of-zelda', 'sonic' => 'sonic-the-hedgehog'];
     $alias_categories = [
         'figurines'   => 'figurines-statues',

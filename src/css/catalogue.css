@@ -182,7 +182,6 @@
     border-radius: 2px;
 }
 
-/* Les deux ranges sont superposés : seule la poignée capte la souris. */
 .range-double input[type="range"] {
     position: absolute;
     inset: 0;
@@ -241,7 +240,6 @@
     outline-offset: 2px;
 }
 
-/* Champs numériques sous le curseur (boîtes « 0 € » / « 150 € »). */
 .price-champs {
     display: flex;
     gap: 8px;

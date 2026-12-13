@@ -1,6 +1,3 @@
-/* Catalogue : curseur double de prix synchronisé avec les champs numériques.
-   Sans JS, les curseurs portent les names et les champs restent inactifs ;
-   avec JS, les champs reprennent les names et pilotent les curseurs. */
 (function () {
   'use strict';
   var bloc = document.querySelector('.price-slider');
@@ -28,7 +25,6 @@
     cotes[1].curseur.value = b;
     actif.style.left = ((a - bas) / (haut - bas) * 100) + '%';
     actif.style.right = (100 - (b - bas) / (haut - bas) * 100) + '%';
-    /* Poignée min au-dessus dans la moitié haute : les deux restent saisissables. */
     cotes[0].curseur.style.zIndex = a >= (bas + haut) / 2 ? 5 : 3;
   }
 

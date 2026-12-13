@@ -19,7 +19,6 @@ function url_catalogue(array $params): string
     return 'catalogue.php' . ($params !== [] ? '?' . query_catalogue($params) : '');
 }
 
-/** Lien basé sur les filtres courants, page remise à zéro ; une valeur null retire le paramètre. */
 function url_get(array $modifs = []): string
 {
     global $get_courant;
@@ -41,8 +40,6 @@ function url_page(int $n): string
     return url_catalogue(array_replace($get_courant, ['page' => $n]));
 }
 
-/* Paramètres canoniques : les slugs historiques (licence=zelda, categorie=vetements…)
-   sont résolus en ids pour que tous les liens de la page restent cohérents. */
 $get_courant   = resoudre_liens_catalogue($conn, $_GET);
 $criteres      = criteres_depuis_get($get_courant);
 $page_demandee = isset($get_courant['page']) && is_scalar($get_courant['page']) ? max(1, (int) $get_courant['page']) : 1;
@@ -53,8 +50,6 @@ $produits = $resultat['produits'];
 $total    = $resultat['total'];
 $page     = $resultat['page'];
 $nb_pages = $resultat['nb_pages'];
-
-/* ----- Données de référence pour les onglets, les filtres et les puces ----- */
 
 $licences = $conn->query(
     'SELECT l.id_licence, l.nom,
@@ -98,7 +93,6 @@ $tris = [
 ];
 $tri_actif = isset($tris[$criteres['tri']]) ? $criteres['tri'] : 'pertinence';
 
-/* Onglets de la capture : cinq entrées, « Tout explorer » sans catégorie. */
 $onglets = [
     ['id' => null, 'nom' => 'Tout explorer'],
     ['id' => 17,   'nom' => 'Vêtements'],
@@ -107,8 +101,6 @@ $onglets = [
     ['id' => 41,   'nom' => 'Peluches'],
 ];
 
-/* Descendants de chaque onglet : un onglet reste actif quand une
-   sous-catégorie (ex. Tee-shirts) est sélectionnée. */
 $ids_onglets = array_values(array_filter(array_column($onglets, 'id')));
 $st = $conn->prepare(
     'WITH RECURSIVE arbre AS (
@@ -125,8 +117,6 @@ foreach ($st as $d) {
     $descendants[(int) $d['racine']][] = (int) $d['id_categorie'];
 }
 
-/* Onglet actif : le plus proche (le plus profond) parmi ceux qui contiennent
-   la catégorie sélectionnée — Tee-shirts (18) active Vêtements, pas Accessoires. */
 $onglets_actifs = array_fill(0, count($onglets), false);
 if ($criteres['categories'] === []) {
     $onglets_actifs[0] = true;
@@ -146,8 +136,6 @@ foreach ($criteres['categories'] as $selection) {
         $onglets_actifs[$elu] = true;
     }
 }
-
-/* ----- Puces des filtres actifs, avec lien de retrait ----- */
 
 $chips = [];
 if ($criteres['q'] !== '') {
@@ -212,8 +200,6 @@ if ($criteres['en_stock']) {
     ];
 }
 
-/* ----- Pagination ----- */
-
 $premier = $total > 0 ? ($page - 1) * $par_page + 1 : 0;
 $dernier = min($page * $par_page, $total);
 
@@ -232,7 +218,6 @@ include 'includes/header.php';
 
 <main id="contenu" class="wrap catalogue">
 
-  <!-- Fil d'Ariane et titre -->
   <nav class="breadcrumb label" aria-label="Fil d’Ariane">
     <a href="index.php">Accueil</a> <span aria-hidden="true">/</span> <span aria-current="page">Catalogue</span>
   </nav>
@@ -242,7 +227,6 @@ include 'includes/header.php';
     <p class="label"><?= $total ?> produit<?= $total > 1 ? 's' : '' ?></p>
   </div>
 
-  <!-- Onglets de catégories -->
   <nav class="tabs" aria-label="Catégories">
     <?php foreach ($onglets as $i => $o): ?>
       <?php $actif = $onglets_actifs[$i]; ?>
@@ -254,7 +238,6 @@ include 'includes/header.php';
 
   <div class="catalogue-layout">
 
-    <!-- ===== Filtres ===== -->
     <aside class="filters">
       <details class="filters-wrap" open>
         <summary>Filtres</summary>
@@ -329,8 +312,6 @@ include 'includes/header.php';
                 <input type="range" name="prix_max" min="0" max="150" step="1"
                        value="<?= $cur_max ?>" aria-label="Prix maximum">
               </div>
-              <!-- Sans JS : les curseurs portent les noms et les champs restent inactifs ;
-                   avec JS : les champs reprennent les noms et pilotent les curseurs. -->
               <div class="price-champs">
                 <label class="price-champ"><span class="sr-only">Prix minimum</span>
                   <input type="number" name="prix_min" min="0" max="150" step="1"
@@ -387,7 +368,6 @@ include 'includes/header.php';
       </details>
     </aside>
 
-    <!-- ===== Résultats ===== -->
     <section class="results" aria-label="Résultats">
 
       <div class="toolbar">
@@ -455,7 +435,6 @@ include 'includes/header.php';
           <?php endforeach; ?>
         </div>
 
-        <!-- Pagination -->
         <div class="pagination-bar">
           <p class="label"><?= $premier ?>–<?= $dernier ?> sur <?= $total ?> produits</p>
           <nav aria-label="Pagination">
