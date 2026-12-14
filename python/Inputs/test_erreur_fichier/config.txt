@@ -1,0 +1,11 @@
+# Cas d'erreur : fichier processus absent
+fichier_processus = absent.csv
+fichier_ressources = ressources.json
+fichier_energie = energie.csv
+algorithmes = FIFO
+
+fichier_global_FIFO = resultats_fifo_global.csv
+fichier_allocations_FIFO = resultats_fifo_allocations.csv
+fichier_metriques = metriques.csv
+
+quantum = 2

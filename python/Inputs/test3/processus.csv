@@ -1,0 +1,8 @@
+id_processus,date_soumission,duree_execution,ram_necessaire,priorite,date_butoir
+P1,0,6,512,9,10
+P2,0,4,256,7,8
+P3,1,5,1024,8,15
+P4,2,3,768,6,9
+P5,4,7,256,5,20
+P6,6,2,512,4,12
+P7,8,4,1024,10,25

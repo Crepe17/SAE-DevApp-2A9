@@ -2,6 +2,11 @@ package fr.visudo;
 
 import fr.visudo.ui.VisudoApp;
 
+/**
+ * Point d'entrée de l'application.
+ *
+ * @author Khaled Mdéré (Negrus976)
+ */
 public class LiveVisudo {
 
     /**

@@ -1,0 +1,11 @@
+# Cas d'erreur : RAM demandée supérieure à la RAM totale
+fichier_processus = processus.csv
+fichier_ressources = ressources.json
+fichier_energie = energie.csv
+algorithmes = FIFO
+
+fichier_global_FIFO = resultats_fifo_global.csv
+fichier_allocations_FIFO = resultats_fifo_allocations.csv
+fichier_metriques = metriques.csv
+
+quantum = 2

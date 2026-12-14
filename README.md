@@ -1,87 +1,135 @@
-# Projet E-Commerce : Imaginaire (Framework Scrum / Agile)
+# Projet E-Commerce : Imaginaire (Scrum / Agile)
 
-Plateforme d'e-commerce dédiée à la vente au détail de produits dérivés officiels du monde des jeux vidéo et du rétrogaming.
+Plateforme d'e-commerce dédiée à la vente de produits dérivés officiels du monde des jeux vidéo et du rétrogaming.
 
-## Présentation du Projet
+SAE BUT Informatique 2e année — Groupe 2A3
 
-Le projet Imaginaire a pour objectif de développer une plateforme web d'e-commerce sur mesure répondant aux besoins de l'entreprise située à Toulouse. Le site permet la consultation du catalogue, la gestion des stocks en temps réel, l'achat sécurisé multi-paiement, la gestion des comptes clients, ainsi que l'administration complète des produits et des commandes.
+## Présentation du projet
 
-Ce projet est mené en mode Agile en utilisant le framework Scrum sous GitHub.
+Le projet Imaginaire consiste à développer un site d'e-commerce sur mesure pour une entreprise toulousaine. Le site permet de consulter le catalogue, de suivre les stocks en temps réel, de gérer les comptes clients, de constituer une liste de souhaits et de déposer des avis vérifiés. Le paiement et la console d'administration sont prévus dans les prochains sprints.
 
-## Composition de l'Équipe (MOE)
+Le projet est mené en mode Agile (Scrum) avec GitHub (Issues, Projects, Milestones).
 
-* Scrum Master : Morado Antoine
-* Product Owner : Mdéré Khaled
-* Équipe de Développeurs :
-  * Morado Antoine [@Crepe17](https://github.com/Crepe17)
-  * Mdéré Khaled [@Negrus976](https://github.com/Negrus976)
-  * Pierrot Gabriel [@gabriel-pierrot](https://github.com/gabriel-pierrot)
-  * Moumtaz Wail [@wawa3133](https://github.com/wawa3133)
+Le dépôt contient aussi la partie Programmation système (script Python d'ordonnancement) et son interface Java (JavaFX).
 
-## Stack Technique Imposée
+## Équipe (MOE)
 
-* Serveur Web : Apache
-* Langages : PHP, HTML5, CSS3 (JavaScript facultatif)
-* Système de Gestion de Base de Données (SGBD) : MySQL
-* Gestion de Versioning & Projets : Git, GitHub (Issues, Projects, Milestones)
-* Design : Responsive (Adapté Ordinateurs, Tablettes, Smartphones)
+| Rôle | Membre | GitHub |
+|------|--------|--------|
+| Scrum Master / Développeur | Morado Antoine | [@Crepe17](https://github.com/Crepe17) |
+| Product Owner / Développeur | Mdéré Khaled | [@Negrus976](https://github.com/Negrus976) |
+| Développeur | Pierrot Gabriel | [@gabriel-pierrot](https://github.com/gabriel-pierrot) |
+| Développeur | Moumtaz Wail | [@wawa3133](https://github.com/wawa3133) |
 
-## Arborescence du Dépôt
+## Stack technique
+
+* Serveur web : Apache (XAMPP/WAMP) ou serveur intégré de PHP pour le développement
+* Langages : PHP 8, HTML5, CSS3 (JavaScript facultatif)
+* Base de données : MySQL 8 (base `imaginaire`), accès en PDO avec requêtes préparées
+* Versioning et gestion de projet : Git, GitHub (Issues, Projects, Milestones)
+* Design : responsive (ordinateur, tablette, smartphone)
+
+## Arborescence du dépôt
 
 ```text
 .
-├── docs/                   # Documentations techniques, fonctionnelles & SEP
-├── java/                   # Interface Java lançant le script python
-├── python/                 # Script python et test
-│   ├── Code/               # Algos et codes de lecture/écriture des fichiers
-│   ├── Inputs/             # Contient des sous répertoires des entrés des Test
-│   ├── Outputs/            # Contient des sous répertoires des sorties de chaque Test d'Inputs
-│   └── README.md           # Présentation du projet programmation système
-├── src/                    # Code source du site web (Front-Office & Back-Office)
-│   ├── assets/             # Images, styles CSS et médias
-│   ├── config/             # Fichiers de configuration (connexion BDD)
-│   ├── includes/           # Composants et fonctions réutilisables
-│   └── admin/              # Console d'administration sur mesure
-├── sql/                    # Scripts SQL (MCD, Schéma relationnel, Triggers, Procédures)
-├── iot/                    # Scripts et documentations spécifiques à l'IoT
-├── tests/                  # Scripts de jeux de données (Faker PHP) & Cahier de recette
-└── README.md               # Présentation du projet
+├── docs/                       # Documentation technique, tests Python, chiffrage
+├── java/                       # Interface JavaFX qui lance le script Python
+├── python/                     # Programmation système
+│   ├── Code/                   # Algorithmes (FIFO, Round Robin), lecture/écriture des fichiers
+│   ├── Inputs/                 # Jeux de test d'entrée
+│   ├── Outputs/                # Résultats de chaque jeu de test
+│   └── README.md               # Présentation de la partie programmation système
+├── src/                        # Code source du site web
+│   ├── css/                    # Feuilles de style (style, catalogue, produit)
+│   ├── includes/               # header, footer, traitement de la connexion
+│   ├── assets/                 # Images des produits (non versionné)
+│   ├── connect.inc.php         # Connexion PDO à la base imaginaire
+│   ├── index.php               # Accueil
+│   ├── catalogue.php           # Catalogue : recherche, filtres licence et note, tri
+│   ├── produit.php             # Fiche produit : tailles, stock, souhaits, avis
+│   ├── souhaits.php            # Liste de souhaits du client
+│   ├── inscription.php         # Création de compte (mot de passe hashé)
+│   ├── connexion.php           # Connexion (session + cookie)
+│   ├── compte.php              # Espace client (accès protégé)
+│   ├── panier.php              # Panier (en cours)
+│   └── Apropos.php             # Page À propos
+└── README.md
 ```
 
-## Organisation des Sprints (Agile / Scrum)
+Les scripts SQL (création des tables `Init.sql`, triggers, procédures, données de test) ne sont pas versionnés (`*.sql` dans le `.gitignore`). Ils sont partagés au sein de l'équipe.
 
-Le projet est découpé en sprints de 2 semaines gérés via l'onglet Projects (Tableau Kanban) et les Milestones de GitHub.
+## Base de données
 
-### Structure du SprintBoard :
+La base `imaginaire` (MySQL 8, InnoDB, utf8mb4) est organisée en quatre parties :
+
+* Catalogue : `produit`, `marque`, `licence`, `categorie`, `taille`, `coloris`, `variante_produit`, `stock`, `image_produit`
+* Clients : `client`, `adresse`, `liste_souhait`
+* Commandes : `commande`, `ligne_commande`, `paiement`, `livraison`, `mode_livraison`, `code_promo`
+* Avis : `avis`, `photo_avis`, `reponse_avis`
+
+Un produit possède des variantes (taille + coloris), et chaque variante a son propre stock.
+
+## Avancement des User Stories
+
+| User Story | Page(s) | État |
+|------------|---------|------|
+| Authentification : inscription, connexion, session et cookie | `inscription.php`, `connexion.php`, `compte.php` | Terminée |
+| Filtrer le catalogue par licence et par note des acheteurs | `catalogue.php` | Terminée |
+| Gestion des stocks : affichage des ruptures, bouton d'achat désactivé | `catalogue.php`, `produit.php` | Terminée |
+| Choix des tailles avec contrôle du stock | `produit.php` | Terminée |
+| Liste de souhaits (ajout, retrait, consultation) | `produit.php`, `souhaits.php` | Terminée |
+| Avis clients vérifiés (note sur 5 + commentaire après réception) | `produit.php` | Terminée |
+| Recherche avancée (prix, marque, catégorie) | `catalogue.php` | À faire |
+| Panier et paiement (CB, PayPal, virement) | `panier.php` | À faire |
+| Espace client (adresses, historique des commandes) | `compte.php` | À faire |
+| Console d'administration (produits, stocks, promotions) | à créer | À faire |
+
+Règles mises en place :
+
+* Toutes les requêtes qui utilisent une saisie de l'utilisateur sont des requêtes préparées (`prepare()` + `execute()`).
+* Les mots de passe sont hashés avec `password_hash()` et vérifiés avec `password_verify()`.
+* Le stock est revérifié côté serveur avant chaque ajout au panier.
+* Un avis n'est accepté que si le client a reçu le produit (commande `VALIDEE` et livraison `LIVREE`), une seule fois par produit.
+
+## Organisation des sprints
+
+Le projet est découpé en sprints de 2 semaines, suivis avec l'onglet Projects (tableau Kanban) et les Milestones de GitHub.
+
+Colonnes du SprintBoard :
 
 1. US du sprint : User Stories retenues pour le sprint en cours.
-2. À faire : Tâches techniques (Issues) découpées, d'une durée maximale d'un jour.
-3. En cours : Tâches activement prises en charge par un développeur.
-4. Terminée : Tâches développées, testées et validées.
-
-## Principales User Stories (Backlog Produit)
-
-* [[US](https://github.com/Crepe17/SAE-DevApp-2A9/issues/2#issue-6204252160)] Moteur de Recherche & Filtrage : Filtrer les produits par licence, marque, intervalle de prix et avis.
-* [US] Gestion Stricte des Ruptures de Stock : Afficher l'état des stocks et désactiver le bouton d'achat en cas d'épuisement.
-* [US] Espace Client & Sécurité : Créer un compte, gérer son carnet d'adresses et consulter l'historique des commandes.
-* [US] Panier & Paiement : Sélectionner le mode de livraison et effectuer un paiement sécurisé (CB, PayPal, Virement).
-* [US] Avis Clients Vérifiés : Déposer une note (sur 5) et un commentaire après réception de la commande.
-* [US] Console d'Administration : Espace sécurisé pour la gestion du contenu, des stocks et des promotions .
+2. À faire : tâches techniques (Issues) d'une durée maximale d'un jour.
+3. En cours : tâches prises en charge par un développeur.
+4. Terminée : tâches développées, testées et validées.
 
 ## Télétravail
 
-12/11/2026 - Télétravail
-20/11/2026 - Télétravail
+* 12/11/2026 — Télétravail
+* 20/11/2026 — Télétravail
+* Mardi 01/12/2026 — 14h00 à 17h15
+* Lundi 07/12/2026 — 14h00 à 17h15
+* Mercredi 09/12/2026 — 14h00 à 17h15
+* Jeudi 17/12/2026 — Toute la matinée
 
-## Installation & Lancement en local
+## Installation et lancement en local
+
+Prérequis : PHP 8 (extension `pdo_mysql` activée) et MySQL 8. MariaDB n'est pas compatible avec `Init.sql`, qui utilise un index fonctionnel propre à MySQL 8.
 
 1. Cloner le dépôt :
    ```bash
-   git clone https://github.com/[Nom-Organisation-ou-Utilisateur]/[Nom-Du-Depot].git
+   git clone https://github.com/Crepe17/SAE-DevApp-2A9.git
+   cd SAE-DevApp-2A9
    ```
 
-2. Configurer le serveur local :
-   Placer le répertoire `src/` dans le dossier web du serveur local (ex: `htdocs` sur XAMPP/WAMP).
+2. Créer la base de données puis importer les tables :
+   ```bash
+   mysql -u root -p -e "CREATE DATABASE imaginaire CHARACTER SET utf8mb4;"
+   mysql -u root -p imaginaire < Init.sql
+   ```
+   Importer ensuite un jeu de données de test pour avoir des produits, des clients et des avis.
+
+3. Vérifier les identifiants dans `src/connect.inc.php` (par défaut : hôte `127.0.0.1`, utilisateur `root`, mot de passe `root`).
 
 3. Importer la base de données :
    Exécuter les scripts situés dans le dossier `sql/` dans l'instance MySQL.
@@ -89,3 +137,14 @@ Le projet est découpé en sprints de 2 semaines gérés via l'onglet Projects (
 ## Evaluation des Sprints SAE - cf. LP
 
 ![](https://docs.google.com/spreadsheets/d/e/2PACX-1vTc3HJJ9iSI4aa2I9a567wX1AUEmgGrQsPl7tHGSAJ_Z-lzWXwYhlhcVIhh5vCJxoxHXYKjSLetP6NS/pubchart?oid=1968100180&format=image)
+4. Lancer le site :
+   ```bash
+   cd src
+   php -S localhost:8000
+   ```
+   Puis ouvrir http://localhost:8000. Avec XAMPP/WAMP, on peut aussi copier `src/` dans `htdocs`.
+
+5. Images (facultatif) : placer les photos dans `src/assets/` et les déclarer dans la table `image_produit` :
+   ```sql
+   INSERT INTO image_produit (id_produit, url, ordre) VALUES (1, 'lego-luigi.jpg', 1);
+   ```

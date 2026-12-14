@@ -1,5 +1,7 @@
 package fr.visudo.ui.controller;
 
+import fr.visudo.service.ConfigurationPython;
+import fr.visudo.service.ExecutionPython;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
@@ -12,6 +14,11 @@ import java.io.*;
 import java.util.*;
 import javafx.application.Platform;
 
+/**
+ * Contrôleur du Gantt par processeur.
+ *
+ * @author Gabriel Pierrot (gabriel_p)
+ */
 public class GanttParProcesseurController {
 
     @FXML
@@ -56,22 +63,26 @@ public class GanttParProcesseurController {
         anchorPane.widthProperty().addListener((obs, oldVal, newVal) -> { canvas.setWidth(newVal.doubleValue()); });
         anchorPane.heightProperty().addListener((obs, oldVal, newVal) -> { canvas.setHeight(newVal.doubleValue()); });
 
-        sliderHauteurCase.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
-        sliderMargeX.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
-        sliderMargeY.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
-        sliderLongueurUniteDeTemps.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> { dessinerGantt(allocations); });
+        sliderHauteurCase.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+        sliderMargeX.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+        sliderMargeY.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+        sliderLongueurUniteDeTemps.valueProperty().addListener((observable, ancienneValeur, nouvelleValeur) -> redessiner());
+    }
+
+    private void redessiner() {
+        if (allocations != null) {
+            dessinerGantt(allocations);
+        }
     }
 
     @FXML
     private void simulerFIFO() {
         executerPython("FIFO");
-        dessinerGantt(allocations);
     }
 
     @FXML
     private void simulerRR() {
         executerPython("RR");
-        dessinerGantt(allocations);
     }
 
     @FXML
@@ -83,44 +94,19 @@ public class GanttParProcesseurController {
     private void executerPython(String algo) {
         Thread lanceurPython = new Thread(() -> {
 
-        try {
-            ProcessBuilder pb = new ProcessBuilder("python", "main.py");
+            try {
+                int exitCode = ExecutionPython.executer(algo);
 
-            File dossierPython = new File("python/Code").getCanonicalFile();
-            pb.directory(dossierPython);
+                if (exitCode == 0) {
+                    File csv = ConfigurationPython.fichierAllocations(algo).toFile();
+                    List<String[]> alloc = lireCSV(csv);
 
-            Process process = pb.start();
-
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
-
-                String ligne;
-                while ((ligne = reader.readLine()) != null) {
-                    System.out.println(ligne);
-                }
-            }
-
-            int exitCode = process.waitFor();
-
-            if (exitCode == 0) {
-                String fichierCSV;
-                if (algo.equals("FIFO")) {
-                    fichierCSV = "Outputs/test1/resultats_FIFO_allocations.csv";
+                    Platform.runLater(() -> {
+                        allocations = alloc;
+                        dessinerGantt(alloc);
+                    });
                 } else {
-                    fichierCSV = "Outputs/test1/resultats_RoundRobin_allocations.csv";
-                }
-
-                File csv = new File(dossierPython.getParentFile(), fichierCSV);
-                List<String[]> alloc = lireCSV(csv);
-
-                Platform.runLater(() -> {
-                    allocations = alloc;
-                });
-
-                } else {
-                    Platform.runLater(() ->
-                        System.out.println("Erreur lors de la simulation Python")
-                    );
+                    System.out.println("Erreur lors de la simulation Python");
                 }
 
             } catch (Exception e) {
@@ -220,13 +206,13 @@ public class GanttParProcesseurController {
         gc.setFill(Color.BLACK);
 
         // Écriture abscisse
-        for (int i = 0; i < tempsMax; i++) {
+        for (int i = 0; i <= tempsMax; i++) {
             gc.fillText(Integer.toString(i), (i * longueurUniteDeTemps) + margeX, margeY - 5);
         }
 
         // Écriture ordonnée
         for (int j = 0; j < processeurMax; j++) {
-            gc.fillText("CPU" + Integer.toString(j), margeX - 40, (j * hauteurCase) + (hauteurCase/2) + margeY + 5);
+            gc.fillText("CPU" + Integer.toString(j + 1), margeX - 40, (j * hauteurCase) + (hauteurCase/2) + margeY + 5);
         }
     }
 
