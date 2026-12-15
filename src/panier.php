@@ -149,7 +149,7 @@ include('includes/header.php');
                     <div class="panier-ligne">
                         <a class="panier-image" href="produit.php?id=<?= (int) $ligne['id_produit'] ?>">
                             <?php if ($ligne['image']) { ?>
-                                <img src="assets/<?= htmlspecialchars($ligne['image']) ?>" alt="<?= htmlspecialchars($ligne['nom']) ?>">
+                                <img src="<?= htmlspecialchars($ligne['image']) ?>" alt="<?= htmlspecialchars($ligne['nom']) ?>">
                             <?php } ?>
                         </a>
 

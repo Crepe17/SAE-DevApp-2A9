@@ -153,7 +153,7 @@ include("includes/header.php");
         <div class="product-gallery">
             <div class="product-main-image">
                 <?php if ($image) { ?>
-                    <img src="assets/<?= htmlspecialchars($image) ?>" alt="<?= htmlspecialchars($produit['nom']) ?>">
+                    <img src="<?= htmlspecialchars($image) ?>" alt="<?= htmlspecialchars($produit['nom']) ?>">
                 <?php } ?>
             </div>
         </div>
