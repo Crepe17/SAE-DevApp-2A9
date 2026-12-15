@@ -1,0 +1,242 @@
+/* ==========================================================
+   panier.css – styles propres à la page panier.
+========================================================== */
+
+.panier {
+    padding-block: 24px 80px;
+}
+
+.breadcrumb {
+    display: flex;
+    gap: 8px;
+}
+
+.breadcrumb a:hover {
+    color: var(--text);
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    margin-bottom: 28px;
+}
+
+.page-head h1 {
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Alertes ---------- */
+.panier-alert {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+}
+
+.panier-alert-erreur {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+}
+
+/* ---------- Panier vide ---------- */
+.panier-vide {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding-block: 40px;
+}
+
+/* ---------- Disposition ---------- */
+.panier-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 32px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .panier-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Lignes ---------- */
+.panier-liste {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.panier-ligne {
+    display: grid;
+    grid-template-columns: 72px 1fr 90px 110px 90px 32px;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+@media (max-width: 700px) {
+    .panier-ligne {
+        grid-template-columns: 56px 1fr 32px;
+        grid-template-areas:
+            'img info retirer'
+            'prix prix prix'
+            'qte sous-total sous-total';
+    }
+
+    .panier-image {
+        grid-area: img;
+    }
+
+    .panier-info {
+        grid-area: info;
+    }
+
+    .panier-prix {
+        grid-area: prix;
+    }
+
+    .panier-quantite {
+        grid-area: qte;
+    }
+
+    .panier-sous-total {
+        grid-area: sous-total;
+    }
+
+    .panier-retirer {
+        grid-area: retirer;
+    }
+}
+
+.panier-image img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: var(--radius);
+}
+
+.panier-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.panier-info a:hover {
+    color: var(--accent);
+}
+
+.panier-rupture {
+    color: #ff6b6b;
+    font-size: 0.75rem;
+}
+
+.panier-stock-bas {
+    color: var(--star);
+    font-size: 0.75rem;
+}
+
+.panier-prix,
+.panier-sous-total {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    text-align: right;
+}
+
+.panier-quantite input {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.panier-quantite input:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.panier-retirer {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.panier-retirer:hover {
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+}
+
+.panier-liste-actions {
+    margin-top: 8px;
+}
+
+/* ---------- Récapitulatif ---------- */
+.panier-recap {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.panier-recap h2 {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.panier-recap-ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.85rem;
+}
+
+.panier-recap-total {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 1rem;
+}
+
+.panier-vider {
+    padding: 8px 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.panier-vider:hover {
+    color: #ff6b6b;
+}
+
+.panier-suite {
+    justify-content: center;
+}
