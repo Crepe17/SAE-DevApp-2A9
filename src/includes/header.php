@@ -1,3 +1,9 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$nb_panier = array_sum(is_array($_SESSION['panier'] ?? null) ? $_SESSION['panier'] : []);
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -37,9 +43,11 @@
         <a class="icon-btn" href="compte.php" aria-label="Mon compte">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
         </a>
-        <a class="icon-btn cart" href="panier.php" aria-label="Panier, 2 articles">
+        <a class="icon-btn cart" href="panier.php" aria-label="Panier<?= $nb_panier > 0 ? ', ' . $nb_panier . ' article' . ($nb_panier > 1 ? 's' : '') : ', vide' ?>">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 016 0"/></svg>
-          <span class="cart-count">2</span>
+          <?php if ($nb_panier > 0) { ?>
+          <span class="cart-count"><?= $nb_panier ?></span>
+          <?php } ?>
         </a>
       </div>
     </div>
