@@ -1,0 +1,252 @@
+/* ==========================================================
+   paiement.css – styles propres à la page paiement.
+========================================================== */
+
+.paiement {
+    padding-block: 24px 80px;
+}
+
+.breadcrumb {
+    display: flex;
+    gap: 8px;
+}
+
+.breadcrumb a:hover {
+    color: var(--text);
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    margin-bottom: 28px;
+}
+
+.page-head h1 {
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Alertes ---------- */
+.paiement-alert {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+}
+
+.paiement-alert-erreur {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+}
+
+.paiement-alert-ok {
+    border-color: #6bd68b;
+    color: #6bd68b;
+}
+
+.paiement-ok {
+    color: #6bd68b;
+}
+
+.paiement-erreur-text {
+    color: #ff6b6b;
+}
+
+/* ---------- Panier vide ---------- */
+.paiement-vide {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding-block: 40px;
+}
+
+/* ---------- Disposition ---------- */
+.paiement-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 32px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .paiement-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.paiement-colonne {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ---------- Blocs (adresse, livraison, paiement) ---------- */
+.paiement-bloc {
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.paiement-bloc h2 {
+    margin-bottom: 14px;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.paiement-choix {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.paiement-choix:hover {
+    border-color: var(--accent);
+}
+
+.paiement-choix:has(input:checked) {
+    border-color: var(--accent);
+    background: rgba(168, 117, 255, 0.06);
+}
+
+.paiement-choix input {
+    margin-top: 3px;
+    accent-color: var(--accent);
+}
+
+.paiement-cout {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+}
+
+/* ---------- Code promo ---------- */
+.paiement-promo {
+    padding-block: 8px;
+    border-block: 1px solid var(--border);
+}
+
+.paiement-promo-champ {
+    display: flex;
+    gap: 8px;
+}
+
+.paiement-promo-champ input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+.paiement-promo-champ input:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.paiement-promo-champ button {
+    padding: 8px 12px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.paiement-promo-champ button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.paiement-lien {
+    padding: 4px 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.paiement-lien:hover {
+    color: #ff6b6b;
+}
+
+/* ---------- Récapitulatif ---------- */
+.paiement-recap {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.paiement-recap h2 {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.paiement-recap-ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.85rem;
+}
+
+.paiement-recap-total {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 1rem;
+}
+
+.paiement-valider {
+    justify-content: center;
+    margin-top: 6px;
+}
+
+.paiement-valider:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Confirmation ---------- */
+.paiement-recap-commande {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.paiement-recap-commande h2 {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.paiement-recap-commande .btn {
+    align-self: flex-start;
+    margin-top: 10px;
+}
