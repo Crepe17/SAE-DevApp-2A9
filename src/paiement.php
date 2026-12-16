@@ -3,6 +3,19 @@ session_start();
 require_once 'connect.inc.php';
 
 if (!isset($_SESSION['id_client'])) {
+    // Session créée avant le correctif d'inscription : on rattrape l'id_client
+    // depuis le nom en session s'il existe.
+    if (isset($_SESSION['SImaginaire'])) {
+        $stmt = $conn->prepare('SELECT id_client FROM client WHERE nom = ? AND actif = 1');
+        $stmt->execute([$_SESSION['SImaginaire']]);
+        $id = $stmt->fetchColumn();
+        if ($id) {
+            $_SESSION['id_client'] = (int) $id;
+        }
+    }
+}
+
+if (!isset($_SESSION['id_client'])) {
     header('Location: connexion.php?msgErreur=' . urlencode('Connectez-vous pour passer commande'));
     exit();
 }

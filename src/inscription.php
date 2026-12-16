@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     session_start();
     $_SESSION['SImaginaire'] = $_POST['nom'];
+    $_SESSION['id_client'] = (int) $pdo->lastInsertId();
     header('Location: compte.php');
     exit();
 }
