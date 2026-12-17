@@ -80,9 +80,9 @@ Un produit possède des variantes (taille + coloris), et chaque variante a son p
 | Choix des tailles avec contrôle du stock | `produit.php` | Terminée |
 | Liste de souhaits (ajout, retrait, consultation) | `produit.php`, `souhaits.php` | Terminée |
 | Avis clients vérifiés (note sur 5 + commentaire après réception) | `produit.php` | Terminée |
-| Recherche avancée (prix, marque, catégorie) | `catalogue.php` | À faire |
-| Panier et paiement (CB, PayPal, virement) | `panier.php` | À faire |
-| Espace client (adresses, historique des commandes) | `compte.php` | À faire |
+| Recherche avancée (prix, marque, catégorie) | `catalogue.php` | En cours |
+| Panier et paiement (CB, PayPal, virement) | `panier.php` | En cours |
+| Espace client (adresses, historique des commandes) | `compte.php` | En cours |
 | Console d'administration (produits, stocks, promotions) | à créer | À faire |
 
 Règles mises en place :
@@ -134,9 +134,6 @@ Prérequis : PHP 8 (extension `pdo_mysql` activée) et MySQL 8. MariaDB n'est pa
 3. Importer la base de données :
    Exécuter les scripts situés dans le dossier `sql/` dans l'instance MySQL.
    
-## Evaluation des Sprints SAE - cf. LP
-
-![](https://docs.google.com/spreadsheets/d/e/2PACX-1vTc3HJJ9iSI4aa2I9a567wX1AUEmgGrQsPl7tHGSAJ_Z-lzWXwYhlhcVIhh5vCJxoxHXYKjSLetP6NS/pubchart?oid=1968100180&format=image)
 4. Lancer le site :
    ```bash
    cd src
@@ -148,3 +145,7 @@ Prérequis : PHP 8 (extension `pdo_mysql` activée) et MySQL 8. MariaDB n'est pa
    ```sql
    INSERT INTO image_produit (id_produit, url, ordre) VALUES (1, 'lego-luigi.jpg', 1);
    ```
+
+## Evaluation des Sprints SAE - cf. LP
+
+![](https://docs.google.com/spreadsheets/d/e/2PACX-1vTc3HJJ9iSI4aa2I9a567wX1AUEmgGrQsPl7tHGSAJ_Z-lzWXwYhlhcVIhh5vCJxoxHXYKjSLetP6NS/pubchart?oid=1968100180&format=image)
