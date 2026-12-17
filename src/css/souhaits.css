@@ -1,0 +1,110 @@
+/* ==========================================================
+   souhaits.css – styles propres à la liste de souhaits.
+========================================================== */
+
+.souhaits {
+    padding-block: 24px 80px;
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    margin-bottom: 28px;
+}
+
+.page-head h1 {
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+.souhait-ligne {
+    display: grid;
+    grid-template-columns: 72px 1fr 110px auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.souhait-image img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+
+.souhait-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.souhait-info a:hover {
+    color: var(--accent);
+}
+
+.souhait-prix {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    text-align: right;
+}
+
+.souhait-retirer {
+    padding: 8px 12px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.souhait-retirer:hover {
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+}
+
+@media (max-width: 600px) {
+    .page-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .souhait-ligne {
+        grid-template-columns: 56px 1fr auto;
+        grid-template-areas:
+            'img info retirer'
+            'img prix prix';
+    }
+
+    .souhait-image {
+        grid-area: img;
+    }
+
+    .souhait-image img {
+        width: 56px;
+        height: 56px;
+    }
+
+    .souhait-info {
+        grid-area: info;
+    }
+
+    .souhait-prix {
+        grid-area: prix;
+        text-align: left;
+    }
+
+    .souhait-form {
+        grid-area: retirer;
+    }
+}
