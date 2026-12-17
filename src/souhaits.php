@@ -29,9 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     exit();
 }
 
-$stmt = $conn->prepare('SELECT p.id_produit, p.nom, p.prix_ttc, p.prix_solde, ls.date_ajout
+$stmt = $conn->prepare('SELECT p.id_produit, p.nom, p.prix_ttc, p.prix_solde, ls.date_ajout,
+                               i.url AS image, i.texte_alt AS image_alt
                           FROM liste_souhait ls
                           JOIN produit p ON p.id_produit = ls.id_produit
+                          LEFT JOIN image_produit i ON i.id_produit = p.id_produit AND i.ordre = 1
                          WHERE ls.id_client = ?
                          ORDER BY ls.date_ajout DESC');
 $stmt->execute([$id_client]);
@@ -39,7 +41,9 @@ $souhaits = $stmt->fetchAll();
 
 include("includes/header.php");
 ?>
-<main class="wrap">
+<link rel="stylesheet" href="css/souhaits.css">
+
+<main class="wrap souhaits">
 
     <div class="page-head">
         <h1>Ma liste de souhaits</h1>
@@ -51,14 +55,21 @@ include("includes/header.php");
     <?php } ?>
 
     <?php foreach ($souhaits as $s) { ?>
-        <div class="specification-row">
-            <a href="produit.php?id=<?= $s['id_produit'] ?>"><strong><?= htmlspecialchars($s['nom']) ?></strong></a>
-            <span><?= $s['prix_solde'] ?? $s['prix_ttc'] ?> €</span>
-            <span class="muted small">Ajouté le <?= date('d/m/Y', strtotime($s['date_ajout'])) ?></span>
-            <form method="post" action="souhaits.php">
+        <div class="souhait-ligne">
+            <a class="souhait-image" href="produit.php?id=<?= (int) $s['id_produit'] ?>">
+                <?php if ($s['image']) { ?>
+                    <img src="<?= htmlspecialchars($s['image']) ?>" alt="<?= htmlspecialchars($s['image_alt'] ?: $s['nom']) ?>" loading="lazy">
+                <?php } ?>
+            </a>
+            <div class="souhait-info">
+                <a href="produit.php?id=<?= (int) $s['id_produit'] ?>"><strong><?= htmlspecialchars($s['nom']) ?></strong></a>
+                <span class="muted small">Ajouté le <?= date('d/m/Y', strtotime($s['date_ajout'])) ?></span>
+            </div>
+            <span class="souhait-prix"><?= $s['prix_solde'] ?? $s['prix_ttc'] ?> €</span>
+            <form method="post" action="souhaits.php" class="souhait-form">
                 <input type="hidden" name="action" value="retirer">
-                <input type="hidden" name="id_produit" value="<?= $s['id_produit'] ?>">
-                <button type="submit" class="reset">Retirer</button>
+                <input type="hidden" name="id_produit" value="<?= (int) $s['id_produit'] ?>">
+                <button type="submit" class="reset souhait-retirer">Retirer</button>
             </form>
         </div>
     <?php } ?>
