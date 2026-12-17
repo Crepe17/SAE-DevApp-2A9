@@ -1,0 +1,131 @@
+/* ==========================================================
+   compte.css – styles propres à la page compte.
+========================================================== */
+
+.compte {
+    padding-block: 24px 80px;
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    margin-bottom: 28px;
+}
+
+.page-head h1 {
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+.compte-lien {
+    font-size: 0.85rem;
+    color: var(--muted);
+    transition: color 0.2s;
+}
+
+.compte-lien:hover {
+    color: var(--accent);
+}
+
+/* ---------- Informations client ---------- */
+.compte-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px;
+    margin-bottom: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.compte-infos h2 {
+    margin-bottom: 8px;
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+/* ---------- Commandes ---------- */
+.compte-titre {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.compte-titre h2 {
+    font-size: 1.3rem;
+    font-weight: 500;
+}
+
+.compte-commandes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.compte-commande {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.compte-commande-entete,
+.compte-commande-pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.compte-commande-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+}
+
+.compte-commande-pied {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.compte-statut {
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+}
+
+.compte-statut-validee {
+    border-color: #6bd68b;
+    color: #6bd68b;
+}
+
+.compte-statut-en_attente_paiement {
+    border-color: var(--star);
+    color: var(--star);
+}
+
+.compte-statut-annulee {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+}
+
+@media (max-width: 600px) {
+    .page-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
