@@ -27,6 +27,51 @@ function prix_paiement(float $montant): string
     return number_format($montant, 2, ',', ' ') . ' €';
 }
 
+function verifier_infos_carte(array $post): array
+{
+    $titulaire = trim((string) ($post['titulaire_carte'] ?? ''));
+    $numero = preg_replace('/[\s-]+/', '', (string) ($post['numero_carte'] ?? ''));
+    $expiration = trim((string) ($post['expiration_carte'] ?? ''));
+    $cvv = trim((string) ($post['cvv_carte'] ?? ''));
+
+    $expiration = preg_replace('/\s+/', '', $expiration);
+    if (preg_match('/^\d{4}$/', $expiration)) {
+        $expiration = substr($expiration, 0, 2) . '/' . substr($expiration, 2);
+    }
+
+    if ($titulaire === '') {
+        return ['ok' => false, 'message' => 'Le titulaire de la carte est obligatoire.'];
+    }
+    if (!preg_match('/^\d{16}$/', $numero)) {
+        return ['ok' => false, 'message' => 'Le numéro de carte doit contenir exactement 16 chiffres.'];
+    }
+    if (!preg_match('/^(0[1-9]|1[0-2])\/(\d{2}|\d{4})$/', $expiration, $m)) {
+        return ['ok' => false, 'message' => 'La date d\'expiration doit être au format MM/AA.'];
+    }
+    $mois = (int) $m[1];
+    $annee = (int) $m[2];
+    if ($annee < 100) {
+        $annee += 2000;
+    }
+    $fin_mois = new DateTime(sprintf('%04d-%02d-01', $annee, $mois));
+    $fin_mois->modify('last day of this month');
+    if ($fin_mois < new DateTime('today')) {
+        return ['ok' => false, 'message' => 'Carte bancaire expirée.'];
+    }
+    if (!preg_match('/^\d{3,4}$/', $cvv)) {
+        return ['ok' => false, 'message' => 'Le CVV doit contenir 3 ou 4 chiffres.'];
+    }
+
+    return [
+        'ok' => true,
+        'message' => '',
+        'titulaire' => $titulaire,
+        'quatre_derniers' => substr($numero, -4),
+        'mois_expiration' => $mois,
+        'annee_expiration' => $annee,
+    ];
+}
+
 function lignes_du_panier(PDO $conn, array &$panier): array
 {
     $ids = array_keys($panier);
@@ -167,11 +212,12 @@ if (isset($_GET['cmd'])) {
     $stmt = $conn->prepare(
         "SELECT c.id_commande, c.date_commande, c.statut, c.total_ttc, c.remise, c.frais_port,
                 ml.libelle AS livraison, p2.libelle AS paiement, pa.statut AS statut_paiement,
-                li.date_livraison_estimee
+                cb.quatre_derniers AS carte_derniers, li.date_livraison_estimee
            FROM commande c
            JOIN mode_livraison ml ON ml.id_mode_livraison = c.id_mode_livraison
            JOIN paiement pa ON pa.id_commande = c.id_commande
            JOIN mode_paiement p2 ON p2.id_mode_paiement = pa.id_mode_paiement
+           LEFT JOIN carte_bancaire_client cb ON cb.id_carte = pa.id_carte
            JOIN livraison li ON li.id_commande = c.id_commande
           WHERE c.id_commande = ? AND c.id_client = ?"
     );
@@ -202,20 +248,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comma
     $id_adresse = (int) ($_POST['id_adresse'] ?? 0);
     $id_mode_livraison = (int) ($_POST['id_mode_livraison'] ?? 0);
     $id_mode_paiement = (int) ($_POST['id_mode_paiement'] ?? 0);
+    $garder_carte = !empty($_POST['garder_carte']);
 
-    // Vérification de l'adresse de livraison
-    $stmt = $conn->prepare('SELECT id_adresse FROM adresse WHERE id_adresse = ? AND id_client = ? AND type_adresse = \'LIVRAISON\'');
-    $stmt->execute([$id_adresse, $id_client]);
-    if (!$stmt->fetchColumn()) {
-        $erreur = 'Adresse de livraison invalide.';
+    // Adresse facultative pour un retrait en magasin : on utilise celle choisie,
+    // sinon l'adresse par défaut du client, sinon une adresse de retrait est créée.
+    if ($id_adresse > 0) {
+        $stmt = $conn->prepare('SELECT id_adresse FROM adresse WHERE id_adresse = ? AND id_client = ? AND type_adresse = \'LIVRAISON\'');
+        $stmt->execute([$id_adresse, $id_client]);
+        if (!$stmt->fetchColumn()) {
+            $erreur = 'Adresse de livraison invalide.';
+        }
+    } else {
+        $stmt = $conn->prepare('SELECT id_adresse FROM adresse
+                                 WHERE id_client = ? AND type_adresse = \'LIVRAISON\'
+                                 ORDER BY par_defaut DESC, id_adresse LIMIT 1');
+        $stmt->execute([$id_client]);
+        $id_adresse = (int) ($stmt->fetchColumn() ?: 0);
     }
 
-    // Mode de livraison
-    $stmt = $conn->prepare('SELECT libelle, delai_max_jours, cout, seuil_gratuite FROM mode_livraison WHERE id_mode_livraison = ?');
+    // Mode de livraison : uniquement le retrait en magasin pour le moment
+    $stmt = $conn->prepare('SELECT libelle, delai_max_jours, cout, seuil_gratuite
+                              FROM mode_livraison
+                             WHERE id_mode_livraison = ? AND libelle = \'Retrait en magasin\'');
     $stmt->execute([$id_mode_livraison]);
     $livraison = $stmt->fetch();
     if (!$livraison && $erreur === '') {
-        $erreur = 'Mode de livraison invalide.';
+        $erreur = 'Seul le retrait en magasin est disponible pour le moment.';
     }
 
     // Mode de paiement
@@ -226,11 +284,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comma
         $erreur = 'Mode de paiement invalide.';
     }
 
+    // Vérification des informations de carte saisies pour un paiement CB
+    $infos_carte = null;
+    if ($erreur === '' && $paiement_libelle === 'CB') {
+        $infos_carte = verifier_infos_carte($_POST);
+        if (!$infos_carte['ok']) {
+            $erreur = $infos_carte['message'];
+        }
+    }
+
+    $id_facturation = null;
     if ($erreur === '') {
         // Adresse de facturation : celle du client s'il en a une, sinon l'adresse de livraison
-        $stmt = $conn->prepare('SELECT id_adresse FROM adresse WHERE id_client = ? AND type_adresse = \'FACTURATION\' ORDER BY par_defaut DESC, id_adresse LIMIT 1');
-        $stmt->execute([$id_client]);
-        $id_facturation = $stmt->fetchColumn() ?: $id_adresse;
+        if ($id_adresse > 0) {
+            $stmt = $conn->prepare('SELECT id_adresse FROM adresse WHERE id_client = ? AND type_adresse = \'FACTURATION\' ORDER BY par_defaut DESC, id_adresse LIMIT 1');
+            $stmt->execute([$id_client]);
+            $id_facturation = (int) ($stmt->fetchColumn() ?: $id_adresse);
+        }
 
         // Frais de port (gratuits au-dessus du seuil)
         $frais_port = (float) $livraison['cout'];
@@ -247,6 +317,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comma
     if ($erreur === '') {
         $conn->beginTransaction();
         try {
+            if ($id_adresse === 0) {
+                // Aucune adresse enregistrée : on en crée une pour le retrait en magasin.
+                $stmt = $conn->prepare('SELECT prenom, nom FROM client WHERE id_client = ?');
+                $stmt->execute([$id_client]);
+                $client = $stmt->fetch();
+                $destinataire = $client ? trim($client['prenom'] . ' ' . $client['nom']) : 'Client';
+                if ($destinataire === '') {
+                    $destinataire = 'Client';
+                }
+                $stmt = $conn->prepare(
+                    'INSERT INTO adresse (id_client, type_adresse, destinataire, ligne1, code_postal, ville, pays, par_defaut)
+                     VALUES (?, \'LIVRAISON\', ?, \'Retrait en magasin\', \'75000\', \'Paris\', \'France\', 1)'
+                );
+                $stmt->execute([$id_client, $destinataire]);
+                $id_adresse = (int) $conn->lastInsertId();
+
+                $stmt = $conn->prepare('SELECT id_adresse FROM adresse
+                                         WHERE id_client = ? AND type_adresse = \'FACTURATION\'
+                                         ORDER BY par_defaut DESC, id_adresse LIMIT 1');
+                $stmt->execute([$id_client]);
+                $id_facturation = (int) ($stmt->fetchColumn() ?: $id_adresse);
+            }
+
             $stmt = $conn->prepare(
                 'INSERT INTO commande (id_client, id_adresse_livraison, id_adresse_facturation, id_mode_livraison,
                                        id_code_promo, remise, frais_port, total_ttc, statut)
@@ -268,6 +361,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comma
                 }
             }
 
+            // Carte CB : enregistrée seulement si le client a coché « Garder cette carte ».
+            // Seuls les 4 derniers chiffres, l'expiration et un jeton aléatoire sont stockés.
+            $id_carte_paiement = null;
+            if ($paiement_libelle === 'CB' && $infos_carte !== null && $garder_carte) {
+                $stmt = $conn->prepare(
+                    'INSERT INTO carte_bancaire_client (id_client, token_paiement, quatre_derniers,
+                                                        mois_expiration, annee_expiration, consentement, date_consentement)
+                     VALUES (?, ?, ?, ?, ?, 1, NOW())'
+                );
+                $stmt->execute([
+                    $id_client,
+                    'tok_' . strtolower(bin2hex(random_bytes(16))),
+                    $infos_carte['quatre_derniers'],
+                    $infos_carte['mois_expiration'],
+                    $infos_carte['annee_expiration'],
+                ]);
+                $id_carte_paiement = (int) $conn->lastInsertId();
+            }
+
             // Paiement simulé : CB et PayPal sont validés immédiatement,
             // le virement reste en attente.
             $statut_paiement = $paiement_libelle === 'VIREMENT' ? 'EN_ATTENTE' : 'VALIDE';
@@ -275,9 +387,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comma
                 ? 'SIM-' . strtoupper(bin2hex(random_bytes(6)))
                 : null;
 
-            $stmt = $conn->prepare('INSERT INTO paiement (id_commande, id_mode_paiement, montant, statut, reference_transaction, date_paiement)
-                                    VALUES (?, ?, ?, ?, ?, ?)');
-            $stmt->execute([$id_commande, $id_mode_paiement, $total, $statut_paiement, $reference,
+            $stmt = $conn->prepare('INSERT INTO paiement (id_commande, id_mode_paiement, id_carte, montant, statut, reference_transaction, date_paiement)
+                                    VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$id_commande, $id_mode_paiement, $id_carte_paiement, $total, $statut_paiement, $reference,
                             $statut_paiement === 'VALIDE' ? date('Y-m-d H:i:s') : null]);
 
             if ($statut_paiement === 'VALIDE') {
@@ -318,7 +430,9 @@ $adresses->execute([$id_client]);
 $adresses = $adresses->fetchAll();
 
 $modes_livraison = $conn->query('SELECT id_mode_livraison, libelle, delai_min_jours, delai_max_jours, cout, seuil_gratuite
-                                    FROM mode_livraison ORDER BY cout')->fetchAll();
+                                    FROM mode_livraison
+                                   WHERE libelle = \'Retrait en magasin\'
+                                   ORDER BY id_mode_livraison')->fetchAll();
 
 $modes_paiement = $conn->query('SELECT id_mode_paiement, libelle FROM mode_paiement ORDER BY id_mode_paiement')->fetchAll();
 
@@ -367,7 +481,7 @@ include('includes/header.php');
                     <strong><?= prix_paiement($commande['total_ttc']) ?></strong>
                 </div>
                 <p class="muted small">
-                    Paiement par <?= htmlspecialchars($commande['paiement']) ?> —
+                    Paiement par <?= htmlspecialchars($commande['paiement']) ?><?php if (!empty($commande['carte_derniers'])) { ?> (carte •••• <?= htmlspecialchars($commande['carte_derniers']) ?>)<?php } ?> —
                     <?= $commande['statut_paiement'] === 'VALIDE' ? 'validé' : 'en attente' ?>.
                     <?php if ($commande['date_livraison_estimee']) { ?>
                         Livraison estimée le <?= date('d/m/Y', strtotime($commande['date_livraison_estimee'])) ?>.
@@ -404,7 +518,7 @@ include('includes/header.php');
                 <section class="paiement-bloc">
                     <h2>1. Adresse de livraison</h2>
                     <?php if ($adresses === []) { ?>
-                        <p class="muted small">Aucune adresse enregistrée. Contactez-nous pour ajouter une adresse avant de commander.</p>
+                        <p class="muted small">Aucune adresse enregistrée : la commande est possible en retrait en magasin, une adresse de retrait sera créée automatiquement.</p>
                     <?php } ?>
                     <?php foreach ($adresses as $a) { ?>
                         <label class="paiement-choix">
@@ -421,10 +535,14 @@ include('includes/header.php');
 
                 <section class="paiement-bloc">
                     <h2>2. Mode de livraison</h2>
+                    <?php if ($modes_livraison === []) { ?>
+                        <p class="muted small">Aucun mode de livraison disponible.</p>
+                    <?php } ?>
                     <?php foreach ($modes_livraison as $i => $m) { ?>
                         <?php
                         $cout = (float) $m['cout'];
                         $gratuit = $m['seuil_gratuite'] !== null && $sous_total >= (float) $m['seuil_gratuite'];
+                        $retrait = (int) $m['delai_min_jours'] === 0 && (int) $m['delai_max_jours'] === 0;
                         ?>
                         <label class="paiement-choix">
                             <input type="radio" name="id_mode_livraison" value="<?= (int) $m['id_mode_livraison'] ?>"
@@ -432,9 +550,11 @@ include('includes/header.php');
                             <span>
                                 <strong><?= htmlspecialchars($m['libelle']) ?></strong>
                                 <span class="muted small">
-                                    — <?= (int) $m['delai_min_jours'] === (int) $m['delai_max_jours']
-                                        ? 'sous ' . (int) $m['delai_min_jours'] . ' j'
-                                        : 'sous ' . $m['delai_min_jours'] . ' à ' . $m['delai_max_jours'] . ' j' ?>
+                                    — <?= $retrait
+                                        ? 'disponible immédiatement'
+                                        : ((int) $m['delai_min_jours'] === (int) $m['delai_max_jours']
+                                            ? 'sous ' . (int) $m['delai_min_jours'] . ' j'
+                                            : 'sous ' . $m['delai_min_jours'] . ' à ' . $m['delai_max_jours'] . ' j') ?>
                                 </span>
                                 <span class="paiement-cout"><?= $gratuit || $cout == 0 ? 'Offerte' : prix_paiement($cout) ?></span>
                             </span>
@@ -446,11 +566,47 @@ include('includes/header.php');
                     <h2>3. Mode de paiement</h2>
                     <?php foreach ($modes_paiement as $i => $m) { ?>
                         <label class="paiement-choix">
-                            <input type="radio" name="id_mode_paiement" value="<?= (int) $m['id_mode_paiement'] ?>" <?php if ($i === 0) echo 'checked'; ?>>
+                            <input type="radio" name="id_mode_paiement" value="<?= (int) $m['id_mode_paiement'] ?>"
+                                   data-libelle="<?= htmlspecialchars($m['libelle']) ?>"
+                                   <?php if ($i === 0) echo 'checked'; ?>>
                             <span><?= htmlspecialchars($m['libelle']) ?></span>
                         </label>
                     <?php } ?>
-                    <p class="muted small">Paiement simulé : aucune donnée bancaire n'est demandée ni stockée.</p>
+
+                    <div class="paiement-carte-champs" id="paiement-carte-champs">
+                        <p class="label">Informations de carte bancaire (paiement CB)</p>
+                        <div class="paiement-carte-grille">
+                            <div class="paiement-champ paiement-champ-large">
+                                <label for="paiement-titulaire">Titulaire de la carte</label>
+                                <input id="paiement-titulaire" type="text" name="titulaire_carte" maxlength="100"
+                                       placeholder="Prénom Nom" autocomplete="off">
+                            </div>
+                            <div class="paiement-champ paiement-champ-large">
+                                <label for="paiement-numero">Numéro de carte</label>
+                                <input id="paiement-numero" type="text" name="numero_carte" maxlength="19"
+                                       placeholder="4242 4242 4242 4242" inputmode="numeric" autocomplete="off">
+                            </div>
+                            <div class="paiement-champ">
+                                <label for="paiement-expiration">Expiration</label>
+                                <input id="paiement-expiration" type="text" name="expiration_carte" maxlength="7"
+                                       placeholder="MM/AA" inputmode="numeric" autocomplete="off">
+                            </div>
+                            <div class="paiement-champ">
+                                <label for="paiement-cvv">CVV</label>
+                                <input id="paiement-cvv" type="text" name="cvv_carte" maxlength="4"
+                                       placeholder="123" inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                        <label class="paiement-garder">
+                            <input type="checkbox" name="garder_carte" value="1">
+                            <span>Garder cette carte pour mes prochains paiements</span>
+                        </label>
+                        <p class="muted small">
+                            Paiement fictif : le numéro de carte et le CVV sont vérifiés puis jamais enregistrés.
+                            Si vous cochez « Garder cette carte », seuls les 4 derniers chiffres, la date d'expiration
+                            et un jeton de paiement sont stockés pour votre compte.
+                        </p>
+                    </div>
                 </section>
 
             </div>
@@ -495,10 +651,33 @@ include('includes/header.php');
                     <strong id="paiement-total" data-base="<?= htmlspecialchars($sous_total - $remise, ENT_QUOTES) ?>"><?= prix_paiement($sous_total - $remise) ?></strong>
                 </div>
                 <p class="muted small">Les frais de port sont ajoutés selon le mode choisi.</p>
-                <button type="submit" class="btn paiement-valider" <?= $adresses === [] ? 'disabled' : '' ?>>
+                <button type="submit" class="btn paiement-valider">
                     Valider la commande <span>↗</span>
                 </button>
                 <script>
+                    (function () {
+                        var numero = document.getElementById('paiement-numero');
+                        if (numero) {
+                            numero.addEventListener('input', function () {
+                                var chiffres = this.value.replace(/\D/g, '').slice(0, 16);
+                                this.value = chiffres.replace(/(\d{4})(?=\d)/g, '$1 ');
+                            });
+                        }
+
+                        var expiration = document.getElementById('paiement-expiration');
+                        if (expiration) {
+                            expiration.addEventListener('input', function () {
+                                var chiffres = this.value.replace(/\D/g, '').slice(0, 4);
+                                var mois = chiffres.slice(0, 2);
+                                var annee = chiffres.slice(2, 4);
+                                if (mois.length === 1 && parseInt(mois, 10) > 1) {
+                                    mois = '0' + mois;
+                                }
+                                this.value = mois + (chiffres.length > 2 ? '/' + annee : '');
+                            });
+                        }
+                    })();
+
                     (function () {
                         var total = document.getElementById('paiement-total');
                         if (!total) return;
@@ -512,6 +691,19 @@ include('includes/header.php');
                             r.addEventListener('change', maj);
                         });
                         maj();
+
+                        var champsCarte = document.getElementById('paiement-carte-champs');
+                        var cb = document.querySelector('input[name="id_mode_paiement"][data-libelle="CB"]');
+                        if (champsCarte && cb) {
+                            var majCarte = function () {
+                                champsCarte.hidden = !document.querySelector('input[name="id_mode_paiement"]:checked')
+                                    || document.querySelector('input[name="id_mode_paiement"]:checked').value !== cb.value;
+                            };
+                            document.querySelectorAll('input[name="id_mode_paiement"]').forEach(function (r) {
+                                r.addEventListener('change', majCarte);
+                            });
+                            majCarte();
+                        }
                     })();
                 </script>
             </aside>
