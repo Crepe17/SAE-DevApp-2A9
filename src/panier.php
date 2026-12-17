@@ -203,7 +203,8 @@ include('includes/header.php');
                     <strong>Total TTC</strong>
                     <strong><?= prix_panier($total) ?></strong>
                 </div>
-                <p class="muted small">Le paiement en ligne sera bientôt disponible.</p>
+                <a class="btn" href="paiement.php">Passer la commande <span>↗</span></a>
+                <p class="muted small">Paiement simulé, aucune donnée bancaire demandée.</p>
                 <form method="post" action="panier.php"
                       onsubmit="return confirm('Vider tout le panier ?');">
                     <input type="hidden" name="action" value="vider">
