@@ -507,7 +507,7 @@ include('includes/header.php');
         </div>
 
         <?php if ($erreur !== '') { ?>
-            <p class="paiement-alert paiement-alert-erreur"><?= htmlspecialchars($erreur) ?></p>
+            <p class="paiement-alert paiement-alert-erreur" role="alert"><?= htmlspecialchars($erreur) ?></p>
         <?php } ?>
 
         <form method="post" action="paiement.php" class="paiement-layout">
