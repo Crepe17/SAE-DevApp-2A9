@@ -9,6 +9,7 @@ $get = resoudre_liens_catalogue($conn, $_GET);
 $c = criteres_depuis_get($get);
 
 $ids_licences   = array_map('intval', $conn->query('SELECT id_licence FROM licence')->fetchAll(PDO::FETCH_COLUMN));
+$ids_marques    = array_map('intval', $conn->query('SELECT id_marque FROM marque')->fetchAll(PDO::FETCH_COLUMN));
 $ids_categories = array_map('intval', $conn->query('SELECT id_categorie FROM categorie')->fetchAll(PDO::FETCH_COLUMN));
 $tailles_connues = $conn->query('SELECT libelle FROM taille')->fetchAll(PDO::FETCH_COLUMN);
 
@@ -23,6 +24,11 @@ if ($c['q'] !== '') {
 $licences = array_values(array_intersect($c['licences'], $ids_licences));
 if ($licences !== []) {
     $params['licence'] = $licences;
+}
+
+$marques = array_values(array_intersect($c['marques'], $ids_marques));
+if ($marques !== []) {
+    $params['marque'] = $marques;
 }
 
 $categories = array_values(array_intersect($c['categories'], $ids_categories));

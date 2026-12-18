@@ -363,6 +363,16 @@ function compter_facettes(PDO $pdo, array $criteres): array
     $ids_categories = ids_produits($pdo, $sans('categories'));
     $ids_tailles    = ids_produits($pdo, $sans('tailles'));
     $ids_notes      = ids_produits($pdo, $sans('note_min'));
+    $ids_marques    = ids_produits($pdo, $sans('marques'));
+
+    $marques = [];
+    if ($ids_marques !== []) {
+        $st = $pdo->query('SELECT id_marque, COUNT(*) AS nb FROM produit'
+                          . ' WHERE id_produit IN (' . $liste($ids_marques) . ') GROUP BY id_marque');
+        foreach ($st as $ligne) {
+            $marques[(int) $ligne['id_marque']] = (int) $ligne['nb'];
+        }
+    }
 
     $licences = [];
     if ($ids_licences !== []) {
@@ -433,6 +443,7 @@ function compter_facettes(PDO $pdo, array $criteres): array
 
     return [
         'licences'   => $licences,
+        'marques'    => $marques,
         'categories' => $categories,
         'tailles'    => $tailles,
         'notes'      => $notes,

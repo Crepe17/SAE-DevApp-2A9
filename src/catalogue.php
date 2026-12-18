@@ -65,6 +65,18 @@ foreach ($conn->query('SELECT id_licence, nom FROM licence') as $l) {
 }
 usort($licences, static fn(array $a, array $b): int => ($b['nb'] <=> $a['nb']) ?: strcmp($a['nom'], $b['nom']));
 
+$marques = [];
+$noms_marques = [];
+foreach ($conn->query('SELECT id_marque, nom FROM marque ORDER BY nom') as $m) {
+    $id = (int) $m['id_marque'];
+    $noms_marques[$id] = $m['nom'];
+    $nb = $facettes['marques'][$id] ?? 0;
+    if ($nb > 0 || in_array($id, $criteres['marques'], true)) {
+        $marques[] = ['id_marque' => $id, 'nom' => $m['nom'], 'nb' => $nb];
+    }
+}
+usort($marques, static fn(array $a, array $b): int => ($b['nb'] <=> $a['nb']) ?: strcmp($a['nom'], $b['nom']));
+
 $types = [];
 foreach ($conn->query('SELECT id_categorie, nom FROM categorie WHERE niveau = 1 ORDER BY id_categorie') as $c) {
     $id = (int) $c['id_categorie'];
@@ -160,6 +172,15 @@ foreach ($criteres['licences'] as $id) {
         'libelle' => $libelle,
         'url'     => url_get(['licence' => $rest !== [] ? $rest : null]),
         'aria'    => 'Retirer le filtre licence ' . $libelle,
+    ];
+}
+foreach ($criteres['marques'] as $id) {
+    $libelle = $noms_marques[$id] ?? 'Marque ' . $id;
+    $rest    = array_values(array_filter($criteres['marques'], fn($i) => $i !== $id));
+    $chips[] = [
+        'libelle' => $libelle,
+        'url'     => url_get(['marque' => $rest !== [] ? $rest : null]),
+        'aria'    => 'Retirer le filtre marque ' . $libelle,
     ];
 }
 foreach ($criteres['categories'] as $id) {
@@ -284,6 +305,36 @@ include 'includes/header.php';
                     <input type="checkbox" name="licence[]" value="<?= (int) $l['id_licence'] ?>"
                            <?= in_array((int) $l['id_licence'], $criteres['licences'], true) ? 'checked' : '' ?>>
                     <span><?= e($l['nom']) ?></span> <small>(<?= (int) $l['nb'] ?>)</small>
+                  </label>
+                <?php endforeach; ?>
+              </details>
+            <?php endif; ?>
+          </fieldset>
+
+          <fieldset>
+            <legend>Marque</legend>
+            <?php foreach (array_slice($marques, 0, 6) as $marque): ?>
+              <label class="check">
+                <input type="checkbox" name="marque[]" value="<?= (int) $marque['id_marque'] ?>"
+                       <?= in_array((int) $marque['id_marque'], $criteres['marques'], true) ? 'checked' : '' ?>>
+                <span><?= e($marque['nom']) ?></span> <small>(<?= (int) $marque['nb'] ?>)</small>
+              </label>
+            <?php endforeach; ?>
+            <?php if (count($marques) > 6): ?>
+              <?php
+              $marques_cachees = array_slice($marques, 6);
+              $voir_plus_marques_ouvert = array_intersect(
+                  $criteres['marques'],
+                  array_map(fn($m) => (int) $m['id_marque'], $marques_cachees)
+              ) !== [];
+              ?>
+              <details class="voir-plus"<?= $voir_plus_marques_ouvert ? ' open' : '' ?>>
+                <summary>▾ Voir plus</summary>
+                <?php foreach ($marques_cachees as $marque): ?>
+                  <label class="check">
+                    <input type="checkbox" name="marque[]" value="<?= (int) $marque['id_marque'] ?>"
+                           <?= in_array((int) $marque['id_marque'], $criteres['marques'], true) ? 'checked' : '' ?>>
+                    <span><?= e($marque['nom']) ?></span> <small>(<?= (int) $marque['nb'] ?>)</small>
                   </label>
                 <?php endforeach; ?>
               </details>

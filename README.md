@@ -83,7 +83,7 @@ Un produit possède des variantes (taille + coloris), et chaque variante a son p
 | Liste de souhaits (ajout, retrait, consultation) | `produit.php`, `souhaits.php` | Terminée |
 | Avis clients vérifiés (note sur 5 + commentaire après réception) | `produit.php` | Terminée |
 | Recherche avancée (texte, licence, catégorie, prix, taille, note, stock, tri) | `catalogue.php`, `includes/recherche.php` | Terminée |
-| Filtre par marque dans le catalogue | `catalogue.php` (critère SQL déjà géré dans `includes/recherche.php`) | En cours |
+| Filtre par marque dans le catalogue | `catalogue.php`, `includes/recherche.php` | Terminée |
 | Panier et paiement (CB, PayPal, virement) | `panier.php`, `paiement.php` | Terminée |
 | Espace client (adresses, historique des commandes) | `compte.php` | En cours — informations client et historique des commandes terminés, gestion des adresses restante |
 | Console d'administration (produits, stocks, promotions) | à créer | À faire |
