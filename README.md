@@ -51,7 +51,7 @@ Le dépôt contient aussi la partie Programmation système (script Python d'ordo
 │   ├── souhaits.php            # Liste de souhaits du client
 │   ├── inscription.php         # Création de compte (mot de passe hashé)
 │   ├── connexion.php           # Connexion (session + cookie)
-│   ├── compte.php              # Espace client : informations et historique des commandes
+│   ├── compte.php              # Espace client : informations, adresses et historique des commandes
 │   ├── panier.php              # Panier
 │   ├── paiement.php            # Paiement : livraison, mode de paiement, carte CB, code promo et confirmation
 │   └── Apropos.php             # Page À propos
@@ -85,7 +85,7 @@ Un produit possède des variantes (taille + coloris), et chaque variante a son p
 | Recherche avancée (texte, licence, catégorie, prix, taille, note, stock, tri) | `catalogue.php`, `includes/recherche.php` | Terminée |
 | Filtre par marque dans le catalogue | `catalogue.php`, `includes/recherche.php` | Terminée |
 | Panier et paiement (CB, PayPal, virement) | `panier.php`, `paiement.php` | Terminée |
-| Espace client (adresses, historique des commandes) | `compte.php` | En cours — informations client et historique des commandes terminés, gestion des adresses restante |
+| Espace client (adresses, historique des commandes) | `compte.php` | Terminée |
 | Console d'administration (produits, stocks, promotions) | à créer | À faire |
 
 Règles mises en place :

@@ -123,9 +123,199 @@
     color: #ff6b6b;
 }
 
+/* ---------- Adresses ---------- */
+.compte-adresses {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 40px;
+}
+
+.compte-alerte {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+}
+
+.compte-alerte-ok {
+    border-color: #6bd68b;
+    color: #6bd68b;
+}
+
+.compte-alerte-erreur {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+}
+
+.compte-adresses-liste {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.compte-adresse {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.compte-adresse-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.compte-badge {
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.compte-badge-livraison {
+    border-color: var(--accent-dark);
+    color: var(--accent);
+}
+
+.compte-badge-defaut {
+    border-color: #6bd68b;
+    color: #6bd68b;
+}
+
+.compte-adresse-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.compte-adresse-actions form {
+    margin: 0;
+}
+
+.compte-action {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.compte-action:hover {
+    color: var(--accent);
+}
+
+.compte-action-danger:hover {
+    color: #ff6b6b;
+}
+
+.compte-adresse-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    margin-top: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.compte-adresse-form-entete {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.compte-adresse-form h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 500;
+}
+
+.compte-formulaire {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.compte-champ {
+    display: grid;
+    gap: 6px;
+}
+
+.compte-champ-large {
+    grid-column: 1 / -1;
+}
+
+.compte-champ label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.compte-champ input,
+.compte-champ select {
+    height: 40px;
+    padding: 0 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 0.85rem;
+}
+
+.compte-champ input::placeholder {
+    color: var(--muted);
+    opacity: 0.65;
+}
+
+.compte-champ input:focus-visible,
+.compte-champ select:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.compte-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.compte-check input {
+    accent-color: var(--accent);
+}
+
+.compte-submit {
+    align-self: flex-start;
+    border: 0;
+    cursor: pointer;
+}
+
 @media (max-width: 600px) {
     .page-head {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .compte-adresses-liste,
+    .compte-formulaire {
+        grid-template-columns: 1fr;
     }
 }
