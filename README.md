@@ -6,7 +6,7 @@ SAE BUT Informatique 2e année — Groupe 2A3
 
 ## Présentation du projet
 
-Le projet Imaginaire consiste à développer un site d'e-commerce sur mesure pour une entreprise toulousaine. Le site permet de consulter le catalogue, de suivre les stocks en temps réel, de gérer les comptes clients, de constituer une liste de souhaits et de déposer des avis vérifiés. Le paiement et la console d'administration sont prévus dans les prochains sprints.
+Le projet Imaginaire consiste à développer un site d'e-commerce sur mesure pour une entreprise toulousaine. Le site permet de consulter le catalogue, de suivre les stocks en temps réel, de gérer les comptes clients, de constituer une liste de souhaits et de déposer des avis vérifiés. Le paiement est en place (simulé) et la console d'administration est prévue pour les prochains sprints.
 
 Le projet est mené en mode Agile (Scrum) avec GitHub (Issues, Projects, Milestones).
 
@@ -51,9 +51,11 @@ Le dépôt contient aussi la partie Programmation système (script Python d'ordo
 │   ├── souhaits.php            # Liste de souhaits du client
 │   ├── inscription.php         # Création de compte (mot de passe hashé)
 │   ├── connexion.php           # Connexion (session + cookie)
-│   ├── compte.php              # Espace client (accès protégé)
-│   ├── panier.php              # Panier (en cours)
+│   ├── compte.php              # Espace client : informations et historique des commandes
+│   ├── panier.php              # Panier
+│   ├── paiement.php            # Paiement : livraison, mode de paiement, carte CB, code promo et confirmation
 │   └── Apropos.php             # Page À propos
+├── tests/                      # Tests d'intégration par fonctionnalité (ex. tests/paiement)
 └── README.md
 ```
 
@@ -80,9 +82,10 @@ Un produit possède des variantes (taille + coloris), et chaque variante a son p
 | Choix des tailles avec contrôle du stock | `produit.php` | Terminée |
 | Liste de souhaits (ajout, retrait, consultation) | `produit.php`, `souhaits.php` | Terminée |
 | Avis clients vérifiés (note sur 5 + commentaire après réception) | `produit.php` | Terminée |
-| Recherche avancée (prix, marque, catégorie) | `catalogue.php` | En cours |
-| Panier et paiement (CB, PayPal, virement) | `panier.php` | En cours |
-| Espace client (adresses, historique des commandes) | `compte.php` | En cours |
+| Recherche avancée (texte, licence, catégorie, prix, taille, note, stock, tri) | `catalogue.php`, `includes/recherche.php` | Terminée |
+| Filtre par marque dans le catalogue | `catalogue.php` (critère SQL déjà géré dans `includes/recherche.php`) | En cours |
+| Panier et paiement (CB, PayPal, virement) | `panier.php`, `paiement.php` | Terminée |
+| Espace client (adresses, historique des commandes) | `compte.php` | En cours — informations client et historique des commandes terminés, gestion des adresses restante |
 | Console d'administration (produits, stocks, promotions) | à créer | À faire |
 
 Règles mises en place :
@@ -145,6 +148,16 @@ Prérequis : PHP 8 (extension `pdo_mysql` activée) et MySQL 8. MariaDB n'est pa
    ```sql
    INSERT INTO image_produit (id_produit, url, ordre) VALUES (1, 'lego-luigi.jpg', 1);
    ```
+
+## Tests
+
+Les tests d'intégration sont rangés par fonctionnalité dans `tests/`. Pour lancer ceux du paiement depuis la racine du dépôt :
+
+```bash
+php tests/paiement/run.php
+```
+
+Le script clone la base `imaginaire` dans une base temporaire, utilise une copie de `src/` et supprime tout à la fin : la base réelle n'est pas modifiée.
 
 ## Evaluation des Sprints SAE - cf. LP
 
