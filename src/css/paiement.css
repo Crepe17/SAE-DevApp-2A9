@@ -132,6 +132,79 @@
     font-size: 0.8rem;
 }
 
+/* ---------- Informations de carte ---------- */
+.paiement-carte-champs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.paiement-carte-champs[hidden] {
+    display: none;
+}
+
+.paiement-carte-grille {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.paiement-champ {
+    display: grid;
+    gap: 6px;
+}
+
+.paiement-champ-large {
+    grid-column: 1 / -1;
+}
+
+.paiement-champ label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.paiement-champ input {
+    height: 40px;
+    padding: 0 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+}
+
+.paiement-champ input::placeholder {
+    color: var(--muted);
+    opacity: 0.65;
+}
+
+.paiement-champ input:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.paiement-garder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.paiement-garder input {
+    accent-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+    .paiement-carte-grille {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* ---------- Code promo ---------- */
 .paiement-promo {
     padding-block: 8px;
